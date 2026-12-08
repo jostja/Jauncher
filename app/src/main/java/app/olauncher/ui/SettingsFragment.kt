@@ -140,10 +140,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.widgetWeather -> toggleWeatherWidget()
             R.id.widgetCalendar -> toggleCalendarWidget()
             R.id.widgetSpotify -> toggleMediaWidget()
-            R.id.widgetSearch -> {
-                prefs.searchButton = !prefs.searchButton
-                populateWidgets()
-            }
 
             R.id.swipeLeftApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_LEFT_APP)
             R.id.swipeRightApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_RIGHT_APP)
@@ -219,7 +215,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.widgetWeather.setOnClickListener(this)
         binding.widgetCalendar.setOnClickListener(this)
         binding.widgetSpotify.setOnClickListener(this)
-        binding.widgetSearch.setOnClickListener(this)
 
         binding.share.setOnClickListener(this)
         binding.rate.setOnClickListener(this)
@@ -377,7 +372,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.widgetWeather.setText(onOff(prefs.weatherWidget && WeatherHelper.hasLocationPermission(context)))
         binding.widgetCalendar.setText(onOff(prefs.calendarWidget && CalendarHelper.hasCalendarPermission(context)))
         binding.widgetSpotify.setText(onOff(prefs.mediaWidget && hasNotificationAccess()))
-        binding.widgetSearch.setText(onOff(prefs.searchButton))
     }
 
     private fun onOff(on: Boolean) = if (on) R.string.on else R.string.off

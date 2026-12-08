@@ -189,21 +189,6 @@
         android:layout_height="wrap_content"
         android:visibility="gone" />
 
-    <!-- Opens Google search with the keyboard up -->
-    <ImageView
-        android:id="@+id/searchButton"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:layout_gravity="bottom|end"
-        android:layout_marginEnd="64dp"
-        android:layout_marginBottom="24dp"
-        android:background="?android:attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/search_google"
-        android:focusable="true"
-        android:padding="12dp"
-        android:src="@drawable/ic_search"
-        android:visibility="gone" />
-
     <TextView
         android:id="@+id/firstRunTips"
         style="@style/TextSmall"

@@ -88,7 +88,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         viewModel.isOlauncherDefault()
         if (prefs.showStatusBar) showStatusBar()
         else hideStatusBar()
-        populateSearchButton()
         widgets?.onResume()
     }
 
@@ -106,7 +105,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             R.id.date -> openCalendarApp()
             R.id.setDefaultLauncher -> viewModel.resetLauncherLiveData.call()
             R.id.tvScreenTime -> openScreenTimeDigitalWellbeing()
-            R.id.searchButton -> SearchHelper.openGoogleSearch(requireContext())
 
             else -> {
                 try { // Launch app
@@ -247,7 +245,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.setDefaultLauncher.setOnLongClickListener(this)
         binding.tvScreenTime.setOnClickListener(this)
         binding.tvScreenTime.setOnLongClickListener(this)
-        binding.searchButton.setOnClickListener(this)
 
         // These fire only on d-pad/keyboard events; touch is consumed by ViewSwipeTouchListener
         binding.homeApp1.setOnClickListener(this)
@@ -283,18 +280,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         widgets?.setAlignment(horizontalGravity)
     }
 
-    private fun populateSearchButton() {
-        binding.searchButton.isVisible = prefs.searchButton
-        // The button takes the bottom space in portrait, so the apps need less padding there
-        if (binding.searchButton.layoutParams is LinearLayout.LayoutParams) {
-            val bottom = if (prefs.searchButton) 8.dpToPx() else 48.dpToPx()
-            binding.homeAppsLayout.setPadding(
-                binding.homeAppsLayout.paddingLeft,
-                binding.homeAppsLayout.paddingTop,
-                binding.homeAppsLayout.paddingRight,
-                bottom
-            )
-        }
+    /** Swipe up on the left half opens Google search, on the right half the app list. */
+    private fun onHomeSwipeUp(fromLeft: Boolean) {
+        if (fromLeft) SearchHelper.openGoogleSearch(requireContext())
+        else showAppList(Constants.FLAG_LAUNCH_APP)
     }
 
     private fun populateDateTime() {
@@ -687,10 +676,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 openSwipeRightApp()
             }
 
-            override fun onSwipeUp() {
-                super.onSwipeUp()
-                showAppList(Constants.FLAG_LAUNCH_APP)
-            }
+            override fun onSwipeUp(fromLeft: Boolean) = onHomeSwipeUp(fromLeft)
 
             override fun onSwipeDown() {
                 super.onSwipeDown()
@@ -735,10 +721,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 openSwipeRightApp()
             }
 
-            override fun onSwipeUp() {
-                super.onSwipeUp()
-                showAppList(Constants.FLAG_LAUNCH_APP)
-            }
+            override fun onSwipeUp(fromLeft: Boolean) = onHomeSwipeUp(fromLeft)
 
             override fun onSwipeDown() {
                 super.onSwipeDown()

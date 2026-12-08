@@ -1,6 +1,7 @@
 package app.olauncher.listener
 
 import android.content.Context
+import android.content.res.Resources
 import android.view.GestureDetector
 import android.view.GestureDetector.SimpleOnGestureListener
 import android.view.MotionEvent
@@ -72,7 +73,7 @@ internal open class ViewSwipeTouchListener(c: Context?, v: View) : OnTouchListen
                     }
                 } else {
                     if (abs(diffY) > SWIPE_THRESHOLD && abs(velocityY) > SWIPE_VELOCITY_THRESHOLD) {
-                        if (diffY < 0) onSwipeUp() else onSwipeDown()
+                        if (diffY < 0) onSwipeUp(startedOnLeftHalf(event1 ?: event2)) else onSwipeDown()
                     }
                 }
             } catch (exception: Exception) {
@@ -85,6 +86,12 @@ internal open class ViewSwipeTouchListener(c: Context?, v: View) : OnTouchListen
     open fun onSwipeRight() {}
     open fun onSwipeLeft() {}
     open fun onSwipeUp() {}
+
+    /** [fromLeft] is true when the swipe started on the left half of the screen. */
+    open fun onSwipeUp(fromLeft: Boolean) = onSwipeUp()
+
+    private fun startedOnLeftHalf(event: MotionEvent): Boolean =
+        event.rawX < Resources.getSystem().displayMetrics.widthPixels / 2f
     open fun onSwipeDown() {}
     open fun onLongClick(view: View) {}
     private fun onDoubleClick() {}

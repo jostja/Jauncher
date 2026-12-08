@@ -48,7 +48,6 @@ class Prefs(context: Context) {
     private val WEATHER_LOCATION_NAME = "WEATHER_LOCATION_NAME"
     private val CALENDAR_WIDGET = "CALENDAR_WIDGET"
     private val MEDIA_WIDGET = "MEDIA_WIDGET"
-    private val SEARCH_BUTTON = "SEARCH_BUTTON"
     private val CLOCK_SECONDS = "CLOCK_SECONDS"
     // Home button for recents feature disabled
     // private val HOME_BUTTON_SHOW_RECENTS = "HOME_BUTTON_SHOW_RECENTS"
@@ -212,10 +211,6 @@ class Prefs(context: Context) {
     var mediaWidget: Boolean
         get() = prefs.getBoolean(MEDIA_WIDGET, false)
         set(value) = prefs.edit { putBoolean(MEDIA_WIDGET, value) }
-
-    var searchButton: Boolean
-        get() = prefs.getBoolean(SEARCH_BUTTON, true)
-        set(value) = prefs.edit { putBoolean(SEARCH_BUTTON, value) }
 
     var clockSeconds: Boolean
         get() = prefs.getBoolean(CLOCK_SECONDS, false)

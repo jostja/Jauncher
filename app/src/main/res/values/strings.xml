@@ -187,8 +187,6 @@
     <string name="weather">Weather</string>
     <string name="calendar">Calendar</string>
     <string name="spotify">Spotify</string>
-    <string name="search_button">Search button</string>
-    <string name="search_google">Search Google</string>
     <string name="weather_clear">Clear</string>
     <string name="weather_partly_cloudy">Partly cloudy</string>
     <string name="weather_cloudy">Cloudy</string>
