@@ -424,6 +424,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 // Media sessions are only readable with notification access, granted in system settings
                 requireContext().showToast(getString(R.string.media_notification_access_needed), Toast.LENGTH_LONG)
                 try {
+                    viewModel.isOpeningSystemScreen = true
                     startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                 } catch (e: Exception) {
                     e.printStackTrace()
@@ -439,6 +440,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             else requireContext().showToast(getString(deniedMessage), Toast.LENGTH_LONG)
             populateWidgets()
         }
+        viewModel.isOpeningSystemScreen = true
         permissionLauncher.launch(permission)
     }
 
