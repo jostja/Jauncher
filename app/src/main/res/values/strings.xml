@@ -180,4 +180,41 @@
     <string name="invalid_shortcut">Invalid shortcut</string>
     <string name="shortcut_not_found">Shortcut not found</string>
     <string name="unable_to_open_shortcut">Unable to open shortcut</string>
+
+    <!-- Home widgets -->
+    <string name="widgets">Widgets</string>
+    <string name="weather">Weather</string>
+    <string name="calendar">Calendar</string>
+    <string name="spotify">Spotify</string>
+    <string name="search_button">Search button</string>
+    <string name="search_google">Search Google</string>
+    <string name="weather_clear">Clear</string>
+    <string name="weather_partly_cloudy">Partly cloudy</string>
+    <string name="weather_cloudy">Cloudy</string>
+    <string name="weather_fog">Fog</string>
+    <string name="weather_drizzle">Drizzle</string>
+    <string name="weather_rain">Rain</string>
+    <string name="weather_snow">Snow</string>
+    <string name="weather_storm">Thunderstorm</string>
+    <string name="weather_high_low">H %1$s  L %2$s</string>
+    <string name="weather_feels_like">Feels like %1$s</string>
+    <string name="weather_humidity">Humidity %1$d%%</string>
+    <string name="weather_wind">Wind %1$s</string>
+    <string name="weather_rain_chance">Rain %1$d%%</string>
+    <string name="weather_sunrise_sunset">Sunrise %1$s  ·  Sunset %2$s</string>
+    <string name="weather_updated">Updated %1$s</string>
+    <string name="weather_location_needed">Location permission is needed for weather</string>
+    <string name="weather_unavailable">Weather unavailable</string>
+    <string name="calendar_permission_needed">Calendar permission is needed for the calendar widget</string>
+    <string name="calendar_no_events">No upcoming events</string>
+    <string name="calendar_now">now</string>
+    <string name="calendar_today">Today</string>
+    <string name="calendar_tomorrow">Tomorrow</string>
+    <string name="calendar_all_day">all day</string>
+    <string name="media_notification_access_needed">Allow notification access for Olauncher to show what is playing on Spotify</string>
+    <string name="media_previous">Previous</string>
+    <string name="media_play_pause">Play or pause</string>
+    <string name="media_next">Next</string>
+    <string name="media_like">Add to Liked Songs</string>
+    <string name="media_unlike">Remove from Liked Songs</string>
 </resources>

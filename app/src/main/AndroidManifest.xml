@@ -8,13 +8,18 @@
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="PackageVisibilityPolicy,QueryAllPackagesPermission" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
-    <!--Used only for downloading wallpapers-->
+    <!--Used for downloading wallpapers and, if enabled, weather from Open-Meteo-->
     <uses-permission android:name="android.permission.INTERNET" />
     <!--Used only for opening alarm app-->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <uses-permission
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
+    <!--Optional home widgets, each asked for only when the widget is turned on in settings-->
+    <!--Weather: approximate location for the forecast-->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!--Calendar: upcoming events-->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!--Used for Private Space support on Android 15+-->
     <uses-permission android:name="android.permission.ACCESS_HIDDEN_PROFILES" />
 
@@ -87,6 +92,17 @@
                 <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
             </intent-filter>
         </receiver>
+
+        <!--Gives access to media sessions for the Spotify widget; reads no notifications-->
+        <service
+            android:name=".helper.widgets.MediaNotificationListener"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
 
         <service
             android:name=".helper.MyAccessibilityService"

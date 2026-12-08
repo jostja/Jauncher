@@ -53,6 +53,11 @@ object Constants {
         "com.miui.clock", //Xiaomi Clock
     )
 
+    const val SPOTIFY_PACKAGE = "com.spotify.music"
+    const val GOOGLE_APP_PACKAGE = "com.google.android.googlequicksearchbox"
+    const val GOOGLE_CALENDAR_PACKAGE = "com.google.android.calendar"
+    const val WEATHER_REFRESH_MINUTES = 30
+
     const val WALL_TYPE_LIGHT = "light"
     const val WALL_TYPE_DARK = "dark"
 

@@ -1,0 +1,432 @@
+package app.olauncher.ui
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.res.Configuration
+import android.media.MediaMetadata
+import android.media.session.MediaController
+import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.text.Spannable
+import android.text.SpannableString
+import android.text.format.DateFormat
+import android.text.style.ForegroundColorSpan
+import android.view.Gravity
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.view.isVisible
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import app.olauncher.R
+import app.olauncher.data.Constants
+import app.olauncher.data.Prefs
+import app.olauncher.databinding.HomeWidgetsBinding
+import app.olauncher.helper.dpToPx
+import app.olauncher.helper.getColorFromAttr
+import app.olauncher.helper.widgets.CalendarEvent
+import app.olauncher.helper.widgets.CalendarHelper
+import app.olauncher.helper.widgets.MediaNotificationListener
+import app.olauncher.helper.widgets.WeatherHelper
+import app.olauncher.helper.widgets.WeatherInfo
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Weather, calendar and Spotify widgets on the home screen.
+ * Owned by [HomeFragment]; call [onResume] and [onPause] from the fragment.
+ */
+class HomeWidgets(
+    private val fragment: Fragment,
+    private val binding: HomeWidgetsBinding,
+    private val prefs: Prefs,
+) {
+    private val context: Context get() = fragment.requireContext()
+    private val handler = Handler(Looper.getMainLooper())
+    private var horizontalGravity = Gravity.START
+
+    init {
+        binding.weatherLayout.setOnClickListener { toggleWeatherDetails() }
+        binding.weatherDetails.setOnClickListener { toggleWeatherDetails() }
+
+        binding.mediaInfo.setOnClickListener { openSpotify() }
+        binding.mediaPrevious.setOnClickListener { controller?.transportControls?.skipToPrevious() }
+        binding.mediaNext.setOnClickListener { controller?.transportControls?.skipToNext() }
+        binding.mediaPlayPause.setOnClickListener {
+            val controls = controller?.transportControls ?: return@setOnClickListener
+            if (isPlaying(controller?.playbackState)) controls.pause() else controls.play()
+        }
+        binding.mediaLike.setOnClickListener {
+            val action = findLikeAction(controller?.playbackState) ?: return@setOnClickListener
+            controller?.transportControls?.sendCustomAction(action, action.extras)
+        }
+    }
+
+    fun onResume() {
+        // Widgets need the vertical space they only have in portrait
+        if (context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            binding.root.isVisible = false
+            return
+        }
+        refreshWeather()
+        refreshCalendar()
+        startMedia()
+        updateRootVisibility()
+    }
+
+    fun onPause() {
+        stopMedia()
+        handler.removeCallbacksAndMessages(null)
+    }
+
+    fun setAlignment(gravity: Int) {
+        horizontalGravity = gravity
+        binding.root.gravity = gravity
+        binding.weatherDetails.gravity = gravity
+        binding.calendarLayout.gravity = gravity
+        for (i in 0 until binding.calendarLayout.childCount)
+            (binding.calendarLayout.getChildAt(i) as? TextView)?.gravity = gravity
+        binding.mediaLayout.gravity = gravity
+        binding.mediaInfo.gravity = gravity
+        binding.mediaTitle.gravity = gravity
+        binding.mediaArtist.gravity = gravity
+        // Line the control icons up with the text edge, not their touch padding
+        (binding.mediaControls.layoutParams as LinearLayout.LayoutParams).apply {
+            marginStart = if (gravity == Gravity.START) (-8).dpToPx() else 0
+            marginEnd = if (gravity == Gravity.END) (-8).dpToPx() else 0
+        }
+        binding.mediaControls.requestLayout()
+    }
+
+    private fun updateRootVisibility() {
+        binding.root.isVisible = binding.weatherLayout.isVisible ||
+                binding.calendarLayout.isVisible ||
+                binding.mediaLayout.isVisible
+    }
+
+    // region Weather
+
+    private var weatherJob: Job? = null
+    private var lastWeatherAttempt = 0L
+    private var weatherExpanded = false
+
+    private fun refreshWeather() {
+        if (!prefs.weatherWidget || !WeatherHelper.hasLocationPermission(context)) {
+            binding.weatherLayout.isVisible = false
+            binding.weatherDetails.isVisible = false
+            return
+        }
+        renderWeather()
+
+        val now = System.currentTimeMillis()
+        val stale = now - prefs.weatherCacheTime > Constants.WEATHER_REFRESH_MINUTES * 60_000L
+        // After a failed attempt, wait a bit instead of retrying on every return to home
+        val recentlyTried = now - lastWeatherAttempt < 2 * 60_000L
+        if (!stale || recentlyTried || weatherJob?.isActive == true) return
+
+        lastWeatherAttempt = now
+        val appContext = context.applicationContext
+        weatherJob = fragment.viewLifecycleOwner.lifecycleScope.launch {
+            val location = WeatherHelper.getLocation(appContext) ?: return@launch
+            val json = WeatherHelper.fetchWeather(location.latitude, location.longitude) ?: return@launch
+            prefs.weatherCache = json
+            prefs.weatherCacheTime = System.currentTimeMillis()
+            val name = WeatherHelper.getLocationName(appContext, location)
+            if (name.isNotEmpty()) prefs.weatherLocationName = name
+            renderWeather()
+            updateRootVisibility()
+        }
+    }
+
+    private fun renderWeather() {
+        val tooOld = System.currentTimeMillis() - prefs.weatherCacheTime > 12 * 60 * 60_000L
+        val info = if (tooOld) null else WeatherInfo.fromJson(prefs.weatherCache)
+        if (info == null) {
+            binding.weatherLayout.isVisible = false
+            binding.weatherDetails.isVisible = false
+            return
+        }
+        binding.weatherLayout.isVisible = true
+        binding.weatherIcon.setImageResource(info.iconRes)
+        binding.weatherTemp.text = info.formatTemp(info.temperature)
+        binding.weatherDetails.text = buildWeatherDetails(info)
+        binding.weatherDetails.isVisible = weatherExpanded
+    }
+
+    private fun buildWeatherDetails(info: WeatherInfo): String {
+        val separator = "  ·  "
+        val lines = mutableListOf<String>()
+
+        val firstLine = mutableListOf(context.getString(info.condition.labelRes))
+        if (info.high != null && info.low != null)
+            firstLine += context.getString(R.string.weather_high_low, info.formatTemp(info.high), info.formatTemp(info.low))
+        info.rainChance?.let { firstLine += context.getString(R.string.weather_rain_chance, it) }
+        lines += firstLine.joinToString(separator)
+
+        lines += listOf(
+            context.getString(R.string.weather_feels_like, info.formatTemp(info.feelsLike)),
+            context.getString(R.string.weather_humidity, info.humidity),
+            context.getString(R.string.weather_wind, info.formatWind()),
+        ).joinToString(separator)
+
+        if (info.sunrise != null && info.sunset != null)
+            lines += context.getString(R.string.weather_sunrise_sunset, formatClockTime(info.sunrise), formatClockTime(info.sunset))
+
+        val lastLine = mutableListOf<String>()
+        if (prefs.weatherLocationName.isNotEmpty()) lastLine += prefs.weatherLocationName
+        lastLine += context.getString(R.string.weather_updated, DateFormat.getTimeFormat(context).format(Date(prefs.weatherCacheTime)))
+        lines += lastLine.joinToString(separator)
+
+        return lines.joinToString("\n")
+    }
+
+    /** "18:05" from the API, shown in the user's 12/24 hour setting. */
+    private fun formatClockTime(hhmm: String): String = try {
+        val parsed = SimpleDateFormat("HH:mm", Locale.US).parse(hhmm)
+        if (parsed == null) hhmm else DateFormat.getTimeFormat(context).format(parsed)
+    } catch (e: Exception) {
+        hhmm
+    }
+
+    private fun toggleWeatherDetails() {
+        weatherExpanded = !weatherExpanded
+        binding.weatherDetails.isVisible = weatherExpanded
+    }
+
+    // endregion
+
+    // region Calendar
+
+    private var calendarJob: Job? = null
+
+    private fun refreshCalendar() {
+        if (!prefs.calendarWidget || !CalendarHelper.hasCalendarPermission(context)) {
+            binding.calendarLayout.isVisible = false
+            return
+        }
+        if (calendarJob?.isActive == true) return
+        val appContext = context.applicationContext
+        calendarJob = fragment.viewLifecycleOwner.lifecycleScope.launch {
+            val events = withContext(Dispatchers.IO) { CalendarHelper.getUpcomingEvents(appContext, maxEvents = 2) }
+            renderCalendar(events)
+            updateRootVisibility()
+        }
+    }
+
+    private fun renderCalendar(events: List<CalendarEvent>) {
+        val layout = binding.calendarLayout
+        layout.removeAllViews()
+        if (events.isEmpty()) {
+            layout.addView(createCalendarRow(null, context.getString(R.string.calendar_no_events)).apply {
+                alpha = 0.75f
+                setOnClickListener { CalendarHelper.openGoogleCalendar(context) }
+            })
+        } else {
+            for (event in events) {
+                layout.addView(createCalendarRow(eventTimeLabel(event), event.title.ifEmpty { "—" }).apply {
+                    setOnClickListener { CalendarHelper.openEvent(context, event) }
+                    setOnLongClickListener {
+                        CalendarHelper.openGoogleCalendar(context)
+                        true
+                    }
+                })
+            }
+        }
+        layout.isVisible = true
+    }
+
+    private fun eventTimeLabel(event: CalendarEvent): String {
+        val now = System.currentTimeMillis()
+        val day = CalendarHelper.dayIndex(maxOf(event.begin, now))
+        val dayLabel = if (day <= 0) context.getString(R.string.calendar_today) else context.getString(R.string.calendar_tomorrow)
+        return when {
+            event.allDay -> dayLabel
+            event.begin <= now -> context.getString(R.string.calendar_now)
+            day <= 0 -> DateFormat.getTimeFormat(context).format(Date(event.begin))
+            else -> "$dayLabel ${DateFormat.getTimeFormat(context).format(Date(event.begin))}"
+        }
+    }
+
+    private fun createCalendarRow(label: String?, title: String): TextView {
+        val text = if (label == null) SpannableString(title) else SpannableString("$label   $title").apply {
+            setSpan(
+                ForegroundColorSpan(context.getColorFromAttr(R.attr.primaryColorTrans80)),
+                0, label.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+        return TextView(context, null, 0, R.style.TextSmall).apply {
+            this.text = text
+            gravity = horizontalGravity
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            maxWidth = 300.dpToPx()
+            setPadding(3.dpToPx(), 4.dpToPx(), 3.dpToPx(), 4.dpToPx())
+            isClickable = true
+            isFocusable = true
+        }
+    }
+
+    // endregion
+
+    // region Spotify
+
+    private var sessionManager: MediaSessionManager? = null
+    private var controller: MediaController? = null
+    private val listenerComponent by lazy { ComponentName(context, MediaNotificationListener::class.java) }
+    private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { attachSpotify(it) }
+    private val hideMediaRunnable = Runnable { renderMedia() }
+
+    private val controllerCallback = object : MediaController.Callback() {
+        override fun onPlaybackStateChanged(state: PlaybackState?) = renderMedia()
+        override fun onMetadataChanged(metadata: MediaMetadata?) = renderMedia()
+        override fun onSessionDestroyed() {
+            detachController()
+            renderMedia()
+        }
+    }
+
+    private fun hasNotificationAccess(): Boolean =
+        NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+
+    private fun startMedia() {
+        if (!prefs.mediaWidget || !hasNotificationAccess()) {
+            binding.mediaLayout.isVisible = false
+            return
+        }
+        if (sessionManager != null) return
+        val manager = context.getSystemService(Context.MEDIA_SESSION_SERVICE) as? MediaSessionManager ?: return
+        try {
+            manager.addOnActiveSessionsChangedListener(sessionsListener, listenerComponent)
+            sessionManager = manager
+            attachSpotify(manager.getActiveSessions(listenerComponent))
+        } catch (e: SecurityException) {
+            // Notification access was revoked in the meantime
+            binding.mediaLayout.isVisible = false
+        }
+    }
+
+    private fun stopMedia() {
+        try {
+            sessionManager?.removeOnActiveSessionsChangedListener(sessionsListener)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        sessionManager = null
+        detachController()
+    }
+
+    private fun attachSpotify(controllers: List<MediaController>?) {
+        val spotify = controllers?.firstOrNull { it.packageName == Constants.SPOTIFY_PACKAGE }
+        if (spotify?.sessionToken != controller?.sessionToken) {
+            detachController()
+            controller = spotify
+            spotify?.registerCallback(controllerCallback, handler)
+        }
+        renderMedia()
+    }
+
+    private fun detachController() {
+        controller?.unregisterCallback(controllerCallback)
+        controller = null
+    }
+
+    private fun renderMedia() {
+        if (!fragment.isAdded || fragment.view == null) return
+        handler.removeCallbacks(hideMediaRunnable)
+
+        val state = controller?.playbackState
+        val metadata = controller?.metadata
+        val title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
+            ?: metadata?.description?.title?.toString()
+        val artist = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST)
+            ?: metadata?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
+            ?: metadata?.description?.subtitle?.toString()
+
+        val playing = isPlaying(state)
+        // Keep the widget around for a while after pausing, so playback can be resumed from home
+        val pausedFor = if (state != null && !playing) SystemClock.elapsedRealtime() - state.lastPositionUpdateTime else 0L
+        val recentlyPaused = state?.state == PlaybackState.STATE_PAUSED && pausedFor in 0L until PAUSED_GRACE_MS
+
+        if (title.isNullOrBlank() || !(playing || recentlyPaused)) {
+            binding.mediaLayout.isVisible = false
+            updateRootVisibility()
+            return
+        }
+        if (!playing) handler.postDelayed(hideMediaRunnable, PAUSED_GRACE_MS - pausedFor + 500)
+
+        binding.mediaTitle.text = title
+        binding.mediaArtist.text = artist.orEmpty()
+        binding.mediaArtist.isVisible = !artist.isNullOrBlank()
+        binding.mediaPlayPause.setImageResource(if (playing) R.drawable.ic_media_pause else R.drawable.ic_media_play)
+
+        val likeAction = findLikeAction(state)
+        binding.mediaLike.isVisible = likeAction != null
+        if (likeAction != null) {
+            val liked = isLikedState(likeAction)
+            binding.mediaLike.setImageResource(if (liked) R.drawable.ic_heart_filled else R.drawable.ic_heart)
+            binding.mediaLike.contentDescription = context.getString(if (liked) R.string.media_unlike else R.string.media_like)
+        }
+
+        binding.mediaLayout.isVisible = true
+        updateRootVisibility()
+    }
+
+    private fun isPlaying(state: PlaybackState?): Boolean = when (state?.state) {
+        PlaybackState.STATE_PLAYING,
+        PlaybackState.STATE_BUFFERING,
+        PlaybackState.STATE_CONNECTING,
+        PlaybackState.STATE_FAST_FORWARDING,
+        PlaybackState.STATE_REWINDING,
+        PlaybackState.STATE_SKIPPING_TO_NEXT,
+        PlaybackState.STATE_SKIPPING_TO_PREVIOUS,
+        PlaybackState.STATE_SKIPPING_TO_QUEUE_ITEM -> true
+
+        else -> false
+    }
+
+    /**
+     * Spotify exposes "Add to / Remove from Liked Songs" as a custom media session action
+     * (it is what the heart in the system media controls uses). Its id is not documented,
+     * so match on the action id and English name.
+     */
+    private fun findLikeAction(state: PlaybackState?): PlaybackState.CustomAction? =
+        state?.customActions?.firstOrNull { action ->
+            val text = "${action.action} ${action.name}".lowercase(Locale.ROOT)
+            LIKE_KEYWORDS.any { text.contains(it) }
+        }
+
+    private fun isLikedState(action: PlaybackState.CustomAction): Boolean {
+        val text = "${action.action} ${action.name}".lowercase(Locale.ROOT)
+        return UNLIKE_KEYWORDS.any { text.contains(it) }
+    }
+
+    private fun openSpotify() {
+        try {
+            val launchIntent = context.packageManager.getLaunchIntentForPackage(Constants.SPOTIFY_PACKAGE)
+            if (launchIntent != null) {
+                context.startActivity(launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return
+            }
+            controller?.sessionActivity?.send()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    // endregion
+
+    companion object {
+        private const val PAUSED_GRACE_MS = 5 * 60_000L
+        private val LIKE_KEYWORDS = listOf("like", "heart", "favorite", "favourite", "collection", "save")
+        private val UNLIKE_KEYWORDS = listOf("remove", "unlike", "unheart", "unsave", "unfavorite", "unfavourite")
+    }
+}

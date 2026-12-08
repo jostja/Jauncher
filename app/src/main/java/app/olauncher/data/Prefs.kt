@@ -42,6 +42,13 @@ class Prefs(context: Context) {
     private val SCREEN_TIME_LAST_UPDATED = "SCREEN_TIME_LAST_UPDATED"
     private val LAUNCHER_RESTART_TIMESTAMP = "LAUNCHER_RECREATE_TIMESTAMP"
     private val SHOWN_ON_DAY_OF_YEAR = "SHOWN_ON_DAY_OF_YEAR"
+    private val WEATHER_WIDGET = "WEATHER_WIDGET"
+    private val WEATHER_CACHE = "WEATHER_CACHE"
+    private val WEATHER_CACHE_TIME = "WEATHER_CACHE_TIME"
+    private val WEATHER_LOCATION_NAME = "WEATHER_LOCATION_NAME"
+    private val CALENDAR_WIDGET = "CALENDAR_WIDGET"
+    private val MEDIA_WIDGET = "MEDIA_WIDGET"
+    private val SEARCH_BUTTON = "SEARCH_BUTTON"
     // Home button for recents feature disabled
     // private val HOME_BUTTON_SHOW_RECENTS = "HOME_BUTTON_SHOW_RECENTS"
 
@@ -179,6 +186,35 @@ class Prefs(context: Context) {
     var showStatusBar: Boolean
         get() = prefs.getBoolean(STATUS_BAR, false)
         set(value) = prefs.edit { putBoolean(STATUS_BAR, value).apply() }
+
+    var weatherWidget: Boolean
+        get() = prefs.getBoolean(WEATHER_WIDGET, false)
+        set(value) = prefs.edit { putBoolean(WEATHER_WIDGET, value) }
+
+    // Raw Open-Meteo response, so the widget can draw instantly before refreshing
+    var weatherCache: String
+        get() = prefs.getString(WEATHER_CACHE, "").toString()
+        set(value) = prefs.edit { putString(WEATHER_CACHE, value) }
+
+    var weatherCacheTime: Long
+        get() = prefs.getLong(WEATHER_CACHE_TIME, 0L)
+        set(value) = prefs.edit { putLong(WEATHER_CACHE_TIME, value) }
+
+    var weatherLocationName: String
+        get() = prefs.getString(WEATHER_LOCATION_NAME, "").toString()
+        set(value) = prefs.edit { putString(WEATHER_LOCATION_NAME, value) }
+
+    var calendarWidget: Boolean
+        get() = prefs.getBoolean(CALENDAR_WIDGET, false)
+        set(value) = prefs.edit { putBoolean(CALENDAR_WIDGET, value) }
+
+    var mediaWidget: Boolean
+        get() = prefs.getBoolean(MEDIA_WIDGET, false)
+        set(value) = prefs.edit { putBoolean(MEDIA_WIDGET, value) }
+
+    var searchButton: Boolean
+        get() = prefs.getBoolean(SEARCH_BUTTON, true)
+        set(value) = prefs.edit { putBoolean(SEARCH_BUTTON, value) }
 
     var dateTimeVisibility: Int
         get() = prefs.getInt(DATE_TIME_VISIBILITY, Constants.DateTime.ON)

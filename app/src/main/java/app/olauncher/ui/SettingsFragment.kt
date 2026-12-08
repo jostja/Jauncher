@@ -1,5 +1,6 @@
 package app.olauncher.ui
 
+import android.Manifest
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
@@ -16,7 +17,9 @@ import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.os.bundleOf
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
@@ -46,6 +49,8 @@ import app.olauncher.helper.OlDialog
 import app.olauncher.helper.showPopupMenu
 import app.olauncher.helper.showStatusBar
 import app.olauncher.helper.showToast
+import app.olauncher.helper.widgets.CalendarHelper
+import app.olauncher.helper.widgets.WeatherHelper
 import app.olauncher.listener.DeviceAdmin
 
 class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListener {
@@ -58,6 +63,13 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
     private val showPentastic = System.currentTimeMillis() % 2 == 0L
+
+    // Widgets that need a runtime permission are only switched on once it is granted
+    private var onPermissionResult: ((Boolean) -> Unit)? = null
+    private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        onPermissionResult?.invoke(granted)
+        onPermissionResult = null
+    }
     private var dialog: OlDialog? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -93,6 +105,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         populateDateTime()
         populateSwipeApps()
         populateActionHints()
+        populateWidgets()
         initClickListeners()
         initObservers()
 
@@ -120,6 +133,13 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.appThemeText -> showAppThemeMenu(view, showSystem = false)
             R.id.textSizeValue -> showTextSizeDialog()
             R.id.boldFont -> toggleBoldFont()
+            R.id.widgetWeather -> toggleWeatherWidget()
+            R.id.widgetCalendar -> toggleCalendarWidget()
+            R.id.widgetSpotify -> toggleMediaWidget()
+            R.id.widgetSearch -> {
+                prefs.searchButton = !prefs.searchButton
+                populateWidgets()
+            }
 
             R.id.swipeLeftApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_LEFT_APP)
             R.id.swipeRightApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_RIGHT_APP)
@@ -191,6 +211,10 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.appThemeText.setOnClickListener(this)
         binding.textSizeValue.setOnClickListener(this)
         binding.boldFont.setOnClickListener(this)
+        binding.widgetWeather.setOnClickListener(this)
+        binding.widgetCalendar.setOnClickListener(this)
+        binding.widgetSpotify.setOnClickListener(this)
+        binding.widgetSearch.setOnClickListener(this)
 
         binding.share.setOnClickListener(this)
         binding.rate.setOnClickListener(this)
@@ -338,6 +362,85 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             binding.swipeRightApp.setTextColor(requireContext().getColorFromAttr(R.attr.primaryColorTrans50))
             requireContext().showToast(getString(R.string.swipe_right_app_disabled))
         }
+    }
+
+    // Widgets
+
+    private fun populateWidgets() {
+        if (_binding == null) return
+        val context = requireContext()
+        binding.widgetWeather.setText(onOff(prefs.weatherWidget && WeatherHelper.hasLocationPermission(context)))
+        binding.widgetCalendar.setText(onOff(prefs.calendarWidget && CalendarHelper.hasCalendarPermission(context)))
+        binding.widgetSpotify.setText(onOff(prefs.mediaWidget && hasNotificationAccess()))
+        binding.widgetSearch.setText(onOff(prefs.searchButton))
+    }
+
+    private fun onOff(on: Boolean) = if (on) R.string.on else R.string.off
+
+    private fun hasNotificationAccess() =
+        NotificationManagerCompat.getEnabledListenerPackages(requireContext()).contains(requireContext().packageName)
+
+    private fun toggleWeatherWidget() {
+        val context = requireContext()
+        if (prefs.weatherWidget && WeatherHelper.hasLocationPermission(context)) {
+            prefs.weatherWidget = false
+        } else if (WeatherHelper.hasLocationPermission(context)) {
+            prefs.weatherWidget = true
+            prefs.weatherCacheTime = 0L // fetch right away
+        } else {
+            requestPermission(Manifest.permission.ACCESS_COARSE_LOCATION, R.string.weather_location_needed) {
+                prefs.weatherWidget = true
+                prefs.weatherCacheTime = 0L
+            }
+        }
+        populateWidgets()
+    }
+
+    private fun toggleCalendarWidget() {
+        val context = requireContext()
+        if (prefs.calendarWidget && CalendarHelper.hasCalendarPermission(context)) {
+            prefs.calendarWidget = false
+        } else if (CalendarHelper.hasCalendarPermission(context)) {
+            prefs.calendarWidget = true
+        } else {
+            requestPermission(Manifest.permission.READ_CALENDAR, R.string.calendar_permission_needed) {
+                prefs.calendarWidget = true
+            }
+        }
+        populateWidgets()
+    }
+
+    private fun toggleMediaWidget() {
+        if (prefs.mediaWidget && hasNotificationAccess()) {
+            prefs.mediaWidget = false
+        } else {
+            prefs.mediaWidget = true
+            if (!hasNotificationAccess()) {
+                // Media sessions are only readable with notification access, granted in system settings
+                requireContext().showToast(getString(R.string.media_notification_access_needed), Toast.LENGTH_LONG)
+                try {
+                    startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
+        }
+        populateWidgets()
+    }
+
+    private fun requestPermission(permission: String, deniedMessage: Int, onGranted: () -> Unit) {
+        onPermissionResult = { granted ->
+            if (granted) onGranted()
+            else requireContext().showToast(getString(deniedMessage), Toast.LENGTH_LONG)
+            populateWidgets()
+        }
+        permissionLauncher.launch(permission)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Coming back from the notification access screen
+        populateWidgets()
     }
 
     private fun toggleStatusBar() {

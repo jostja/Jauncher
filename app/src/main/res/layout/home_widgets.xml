@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Weather, calendar and Spotify widgets shown below the clock on the home screen -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/widgetsRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:visibility="gone"
+    tools:visibility="visible">
+
+    <!-- Weather -->
+    <LinearLayout
+        android:id="@+id/weatherLayout"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="?android:attr/selectableItemBackground"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingVertical="4dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <ImageView
+            android:id="@+id/weatherIcon"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginStart="3dp"
+            android:importantForAccessibility="no"
+            tools:src="@drawable/ic_weather_partly_cloudy" />
+
+        <TextView
+            android:id="@+id/weatherTemp"
+            style="@style/TextMedium"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:fontFamily="?attr/mainFontFamily"
+            tools:text="12°" />
+    </LinearLayout>
+
+    <!-- Weather details, toggled by tapping the weather row -->
+    <TextView
+        android:id="@+id/weatherDetails"
+        style="@style/TextSmall"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="3dp"
+        android:alpha="0.75"
+        android:lineSpacingExtra="4dp"
+        android:paddingBottom="4dp"
+        android:visibility="gone"
+        tools:text="Partly cloudy  ·  H 14°  L 6°  ·  Rain 40%\nFeels like 10°  ·  Humidity 80%  ·  Wind 12 km/h\nSunrise 07:58  ·  Sunset 16:01\nBerlin  ·  Updated 14:02"
+        tools:visibility="visible" />
+
+    <!-- Calendar: rows are added in code -->
+    <LinearLayout
+        android:id="@+id/calendarLayout"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:orientation="vertical"
+        android:visibility="gone"
+        tools:visibility="visible" />
+
+    <!-- Spotify -->
+    <LinearLayout
+        android:id="@+id/mediaLayout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:orientation="vertical"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <LinearLayout
+            android:id="@+id/mediaInfo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?android:attr/selectableItemBackground"
+            android:orientation="vertical"
+            android:paddingHorizontal="3dp"
+            android:paddingVertical="2dp">
+
+            <TextView
+                android:id="@+id/mediaTitle"
+                style="@style/TextSmall"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="?attr/mainFontFamily"
+                android:textSize="16sp"
+                android:maxWidth="280dp"
+                android:maxLines="1"
+                tools:text="Song title" />
+
+            <TextView
+                android:id="@+id/mediaArtist"
+                style="@style/TextSmall"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:alpha="0.75"
+                android:ellipsize="end"
+                android:maxWidth="280dp"
+                android:maxLines="1"
+                tools:text="Artist" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/mediaControls"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="-8dp"
+            android:alpha="0.8"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/mediaPrevious"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/media_previous"
+                android:padding="9dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_media_previous" />
+
+            <ImageButton
+                android:id="@+id/mediaPlayPause"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginHorizontal="8dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/media_play_pause"
+                android:padding="8dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_media_pause" />
+
+            <ImageButton
+                android:id="@+id/mediaNext"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/media_next"
+                android:padding="9dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_media_next" />
+
+            <ImageButton
+                android:id="@+id/mediaLike"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="16dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/media_like"
+                android:padding="9dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_heart" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

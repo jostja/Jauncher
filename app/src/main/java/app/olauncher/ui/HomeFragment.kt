@@ -14,6 +14,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.RequiresApi
@@ -42,6 +43,7 @@ import app.olauncher.helper.openCameraApp
 import app.olauncher.helper.openDialerApp
 import app.olauncher.helper.setPlainWallpaperByTheme
 import app.olauncher.helper.showToast
+import app.olauncher.helper.widgets.SearchHelper
 import app.olauncher.listener.OnSwipeTouchListener
 import app.olauncher.listener.ViewSwipeTouchListener
 import java.text.SimpleDateFormat
@@ -57,6 +59,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
 
+    private var widgets: HomeWidgets? = null
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentHomeBinding.inflate(inflater, container, false)
         return binding.root
@@ -71,6 +75,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
         deviceManager = context?.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
 
+        widgets = HomeWidgets(this, binding.widgets, prefs)
         initObservers()
         setHomeAlignment(prefs.homeAlignment)
         initSwipeTouchListener()
@@ -83,6 +88,13 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         viewModel.isOlauncherDefault()
         if (prefs.showStatusBar) showStatusBar()
         else hideStatusBar()
+        populateSearchButton()
+        widgets?.onResume()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        widgets?.onPause()
     }
 
     override fun onClick(view: View) {
@@ -94,6 +106,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             R.id.date -> openCalendarApp()
             R.id.setDefaultLauncher -> viewModel.resetLauncherLiveData.call()
             R.id.tvScreenTime -> openScreenTimeDigitalWellbeing()
+            R.id.searchButton -> SearchHelper.openGoogleSearch(requireContext())
 
             else -> {
                 try { // Launch app
@@ -234,6 +247,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.setDefaultLauncher.setOnLongClickListener(this)
         binding.tvScreenTime.setOnClickListener(this)
         binding.tvScreenTime.setOnLongClickListener(this)
+        binding.searchButton.setOnClickListener(this)
 
         // These fire only on d-pad/keyboard events; touch is consumed by ViewSwipeTouchListener
         binding.homeApp1.setOnClickListener(this)
@@ -266,12 +280,37 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.homeApp6.gravity = horizontalGravity
         binding.homeApp7.gravity = horizontalGravity
         binding.homeApp8.gravity = horizontalGravity
+        widgets?.setAlignment(horizontalGravity)
+        // In portrait the search button sits in the home column, under the apps
+        (binding.searchButton.layoutParams as? LinearLayout.LayoutParams)?.let {
+            it.gravity = horizontalGravity
+            binding.searchButton.layoutParams = it
+        }
+    }
+
+    private fun populateSearchButton() {
+        binding.searchButton.isVisible = prefs.searchButton
+        // The button takes the bottom space in portrait, so the apps need less padding there
+        if (binding.searchButton.layoutParams is LinearLayout.LayoutParams) {
+            val bottom = if (prefs.searchButton) 8.dpToPx() else 48.dpToPx()
+            binding.homeAppsLayout.setPadding(
+                binding.homeAppsLayout.paddingLeft,
+                binding.homeAppsLayout.paddingTop,
+                binding.homeAppsLayout.paddingRight,
+                bottom
+            )
+        }
     }
 
     private fun populateDateTime() {
         binding.dateTimeLayout.isVisible = prefs.dateTimeVisibility != Constants.DateTime.OFF
         binding.clock.isVisible = Constants.DateTime.isTimeVisible(prefs.dateTimeVisibility)
         binding.date.isVisible = Constants.DateTime.isDateVisible(prefs.dateTimeVisibility)
+        // Without the clock above them, keep the widgets clear of the status bar
+        (binding.widgets.root.layoutParams as? LinearLayout.LayoutParams)?.let {
+            it.topMargin = if (binding.dateTimeLayout.isVisible) 0 else 56.dpToPx()
+            binding.widgets.root.layoutParams = it
+        }
 
 //        var dateText = SimpleDateFormat("EEE, d MMM", Locale.getDefault()).format(Date())
         val dateFormat = SimpleDateFormat("EEE, d MMM", Locale.getDefault())
@@ -722,6 +761,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     override fun onDestroyView() {
         super.onDestroyView()
+        widgets?.onPause()
+        widgets = null
         _binding = null
     }
 }
