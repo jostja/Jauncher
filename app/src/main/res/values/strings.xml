@@ -195,6 +195,7 @@
     <string name="recents_needs_accessibility">To open recent apps, turn on Jauncher in the accessibility settings</string>
     <string name="navigation_buttons">Navigation buttons</string>
     <string name="gesture_contact_search">Contact search</string>
+    <string name="calendar_max_events">Events shown</string>
     <string name="media_alignment_follow_home">Same as home screen</string>
     <string name="media_alignment_left">Left</string>
     <string name="media_alignment_right">Right</string>

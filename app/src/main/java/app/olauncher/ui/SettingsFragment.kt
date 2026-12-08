@@ -16,6 +16,8 @@ import android.view.LayoutInflater
 import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
@@ -33,6 +35,7 @@ import app.olauncher.databinding.DialogTextSizeBinding
 import app.olauncher.databinding.FragmentSettingsBinding
 import app.olauncher.helper.appUsagePermissionGranted
 import app.olauncher.helper.createDialog
+import app.olauncher.helper.dpToPx
 import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.hideStatusBar
 import app.olauncher.helper.isAccessServiceEnabled
@@ -186,6 +189,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
             R.id.dailyWallpaper -> removeWallpaper()
             R.id.widgetSpotify -> showMediaAlignmentMenu(view)
+            R.id.widgetCalendar -> showCalendarMaxEventsDialog()
             R.id.appThemeText -> showAppThemeMenu(view, showSystem = true)
             R.id.swipeLeftApp -> toggleSwipeLeft()
             R.id.swipeRightApp -> toggleSwipeRight()
@@ -245,6 +249,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.swipeRightApp.setOnLongClickListener(this)
         binding.toggleLock.setOnLongClickListener(this)
         binding.widgetSpotify.setOnLongClickListener(this)
+        binding.widgetCalendar.setOnLongClickListener(this)
     }
 
     private fun initObservers() {
@@ -424,6 +429,33 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             }
         }
         populateWidgets()
+    }
+
+    /**
+     * How many upcoming events the calendar widget shows at most: 1 to 6 in one row, in a
+     * dialog, since a six-item menu from a row low on the screen runs under the nav buttons.
+     */
+    private fun showCalendarMaxEventsDialog() {
+        val context = requireContext()
+        var dialog: OlDialog? = null
+        dialog = context.createDialog(R.string.calendar_max_events, action = 0, content = { parent ->
+            LinearLayout(parent.context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+                for (count in 1..6) addView(TextView(parent.context, null, 0, R.style.TextLarge).apply {
+                    text = count.toString()
+                    gravity = Gravity.CENTER
+                    setPadding(0, 12.dpToPx(), 0, 12.dpToPx())
+                    alpha = if (count == prefs.calendarMaxEvents) 1f else 0.4f
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                    setOnClickListener {
+                        prefs.calendarMaxEvents = count
+                        dialog?.dismiss()
+                    }
+                })
+            }
+        })
+        dialog.showRespectingStatusBar()
     }
 
     /** Spotify widget side: the home screen alignment, or always left / right. */

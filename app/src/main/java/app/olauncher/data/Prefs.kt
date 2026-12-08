@@ -48,6 +48,7 @@ class Prefs(context: Context) {
     private val WEATHER_CACHE_TIME = "WEATHER_CACHE_TIME"
     private val WEATHER_LOCATION_NAME = "WEATHER_LOCATION_NAME"
     private val CALENDAR_WIDGET = "CALENDAR_WIDGET"
+    private val CALENDAR_MAX_EVENTS = "CALENDAR_MAX_EVENTS"
     private val MEDIA_WIDGET = "MEDIA_WIDGET"
     private val MEDIA_ALIGNMENT = "MEDIA_ALIGNMENT"
     private val CLOCK_SECONDS = "CLOCK_SECONDS"
@@ -219,6 +220,11 @@ class Prefs(context: Context) {
     var calendarWidget: Boolean
         get() = prefs.getBoolean(CALENDAR_WIDGET, false)
         set(value) = prefs.edit { putBoolean(CALENDAR_WIDGET, value) }
+
+    // Most events the calendar widget shows, set by a long press on it in settings
+    var calendarMaxEvents: Int
+        get() = prefs.getInt(CALENDAR_MAX_EVENTS, 2)
+        set(value) = prefs.edit { putInt(CALENDAR_MAX_EVENTS, value) }
 
     var mediaWidget: Boolean
         get() = prefs.getBoolean(MEDIA_WIDGET, false)

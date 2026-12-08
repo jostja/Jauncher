@@ -364,7 +364,7 @@ class HomeWidgets(
         if (calendarJob?.isActive == true) return
         val appContext = context.applicationContext
         calendarJob = fragment.viewLifecycleOwner.lifecycleScope.launch {
-            val events = withContext(Dispatchers.IO) { CalendarHelper.getUpcomingEvents(appContext, maxEvents = 2) }
+            val events = withContext(Dispatchers.IO) { CalendarHelper.getUpcomingEvents(appContext, maxEvents = prefs.calendarMaxEvents) }
             renderCalendar(events)
             updateRootVisibility()
         }
