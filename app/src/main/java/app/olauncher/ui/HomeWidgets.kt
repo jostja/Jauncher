@@ -16,6 +16,9 @@ import android.text.SpannableString
 import android.text.format.DateFormat
 import android.text.style.ForegroundColorSpan
 import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.View
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.app.NotificationManagerCompat
@@ -25,7 +28,9 @@ import androidx.lifecycle.lifecycleScope
 import app.olauncher.R
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
+import app.olauncher.databinding.DialogWeatherBinding
 import app.olauncher.databinding.HomeWidgetsBinding
+import app.olauncher.helper.createDialog
 import app.olauncher.helper.dpToPx
 import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.widgets.CalendarEvent
@@ -55,8 +60,7 @@ class HomeWidgets(
     private var horizontalGravity = Gravity.START
 
     init {
-        binding.weatherLayout.setOnClickListener { toggleWeatherDetails() }
-        binding.weatherDetails.setOnClickListener { toggleWeatherDetails() }
+        binding.weatherLayout.setOnClickListener { showWeatherDialog() }
 
         binding.mediaInfo.setOnClickListener { openSpotify() }
         binding.mediaPrevious.setOnClickListener { controller?.transportControls?.skipToPrevious() }
@@ -91,7 +95,6 @@ class HomeWidgets(
     fun setAlignment(gravity: Int) {
         horizontalGravity = gravity
         binding.root.gravity = gravity
-        binding.weatherDetails.gravity = gravity
         binding.calendarLayout.gravity = gravity
         for (i in 0 until binding.calendarLayout.childCount)
             (binding.calendarLayout.getChildAt(i) as? TextView)?.gravity = gravity
@@ -117,12 +120,10 @@ class HomeWidgets(
 
     private var weatherJob: Job? = null
     private var lastWeatherAttempt = 0L
-    private var weatherExpanded = false
 
     private fun refreshWeather() {
         if (!prefs.weatherWidget || !WeatherHelper.hasLocationPermission(context)) {
             binding.weatherLayout.isVisible = false
-            binding.weatherDetails.isVisible = false
             return
         }
         renderWeather()
@@ -152,41 +153,57 @@ class HomeWidgets(
         val info = if (tooOld) null else WeatherInfo.fromJson(prefs.weatherCache)
         if (info == null) {
             binding.weatherLayout.isVisible = false
-            binding.weatherDetails.isVisible = false
             return
         }
         binding.weatherLayout.isVisible = true
         binding.weatherIcon.setImageResource(info.iconRes)
         binding.weatherTemp.text = info.formatTemp(info.temperature)
-        binding.weatherDetails.text = buildWeatherDetails(info)
-        binding.weatherDetails.isVisible = weatherExpanded
     }
 
-    private fun buildWeatherDetails(info: WeatherInfo): String {
-        val separator = "  ·  "
-        val lines = mutableListOf<String>()
+    private fun showWeatherDialog() {
+        val info = WeatherInfo.fromJson(prefs.weatherCache) ?: return
+        val context = context
+        val dialog = context.createDialog(R.string.weather, R.string.okay) { container ->
+            val body = DialogWeatherBinding.inflate(LayoutInflater.from(container.context), container, false)
+            body.weatherIcon.setImageResource(info.iconRes)
+            body.weatherTemp.text = info.formatTemp(info.temperature)
+            body.weatherCondition.text = context.getString(info.condition.labelRes)
 
-        val firstLine = mutableListOf(context.getString(info.condition.labelRes))
-        if (info.high != null && info.low != null)
-            firstLine += context.getString(R.string.weather_high_low, info.formatTemp(info.high), info.formatTemp(info.low))
-        info.rainChance?.let { firstLine += context.getString(R.string.weather_rain_chance, it) }
-        lines += firstLine.joinToString(separator)
+            val rows = mutableListOf<Pair<Int, String>>()
+            if (info.high != null && info.low != null)
+                rows += R.string.weather_label_high_low to
+                        context.getString(R.string.weather_high_low, info.formatTemp(info.high), info.formatTemp(info.low))
+            info.rainChance?.let { rows += R.string.weather_label_rain to "$it%" }
+            rows += R.string.weather_label_feels_like to info.formatTemp(info.feelsLike)
+            rows += R.string.weather_label_humidity to "${info.humidity}%"
+            rows += R.string.weather_label_wind to info.formatWind()
+            info.sunrise?.let { rows += R.string.weather_label_sunrise to formatClockTime(it) }
+            info.sunset?.let { rows += R.string.weather_label_sunset to formatClockTime(it) }
+            for ((label, value) in rows) body.weatherRows.addView(createWeatherRow(context.getString(label), value))
 
-        lines += listOf(
-            context.getString(R.string.weather_feels_like, info.formatTemp(info.feelsLike)),
-            context.getString(R.string.weather_humidity, info.humidity),
-            context.getString(R.string.weather_wind, info.formatWind()),
-        ).joinToString(separator)
+            val footer = mutableListOf<String>()
+            if (prefs.weatherLocationName.isNotEmpty()) footer += prefs.weatherLocationName
+            footer += context.getString(R.string.weather_updated, DateFormat.getTimeFormat(context).format(Date(prefs.weatherCacheTime)))
+            body.weatherFooter.text = footer.joinToString("  ·  ")
+            body.root
+        }
+        dialog.showRespectingStatusBar()
+    }
 
-        if (info.sunrise != null && info.sunset != null)
-            lines += context.getString(R.string.weather_sunrise_sunset, formatClockTime(info.sunrise), formatClockTime(info.sunset))
-
-        val lastLine = mutableListOf<String>()
-        if (prefs.weatherLocationName.isNotEmpty()) lastLine += prefs.weatherLocationName
-        lastLine += context.getString(R.string.weather_updated, DateFormat.getTimeFormat(context).format(Date(prefs.weatherCacheTime)))
-        lines += lastLine.joinToString(separator)
-
-        return lines.joinToString("\n")
+    private fun createWeatherRow(label: String, value: String): View {
+        fun cell(text: String, bold: Boolean) = TextView(context, null, 0, if (bold) R.style.TextSmallBold else R.style.TextSmall).apply {
+            this.text = text
+            setTextColor(context.getColorFromAttr(R.attr.primaryColor))
+        }
+        return FrameLayout(context).apply {
+            setPadding(0, 6.dpToPx(), 0, 6.dpToPx())
+            addView(cell(label, false), FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.START
+            ))
+            addView(cell(value, true), FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.END
+            ))
+        }
     }
 
     /** "18:05" from the API, shown in the user's 12/24 hour setting. */
@@ -195,11 +212,6 @@ class HomeWidgets(
         if (parsed == null) hhmm else DateFormat.getTimeFormat(context).format(parsed)
     } catch (e: Exception) {
         hhmm
-    }
-
-    private fun toggleWeatherDetails() {
-        weatherExpanded = !weatherExpanded
-        binding.weatherDetails.isVisible = weatherExpanded
     }
 
     // endregion

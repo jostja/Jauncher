@@ -281,11 +281,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.homeApp7.gravity = horizontalGravity
         binding.homeApp8.gravity = horizontalGravity
         widgets?.setAlignment(horizontalGravity)
-        // In portrait the search button sits in the home column, under the apps
-        (binding.searchButton.layoutParams as? LinearLayout.LayoutParams)?.let {
-            it.gravity = horizontalGravity
-            binding.searchButton.layoutParams = it
-        }
     }
 
     private fun populateSearchButton() {

@@ -40,20 +40,6 @@
             tools:text="12°" />
     </LinearLayout>
 
-    <!-- Weather details, toggled by tapping the weather row -->
-    <TextView
-        android:id="@+id/weatherDetails"
-        style="@style/TextSmall"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="3dp"
-        android:alpha="0.75"
-        android:lineSpacingExtra="4dp"
-        android:paddingBottom="4dp"
-        android:visibility="gone"
-        tools:text="Partly cloudy  ·  H 14°  L 6°  ·  Rain 40%\nFeels like 10°  ·  Humidity 80%  ·  Wind 12 km/h\nSunrise 07:58  ·  Sunset 16:01\nBerlin  ·  Updated 14:02"
-        tools:visibility="visible" />
-
     <!-- Calendar: rows are added in code -->
     <LinearLayout
         android:id="@+id/calendarLayout"
