@@ -182,7 +182,7 @@ class HomeWidgets(
     private fun showWeatherDialog() {
         val info = WeatherInfo.fromJson(prefs.weatherCache) ?: return
         val context = context
-        val dialog = context.createDialog(R.string.weather, R.string.okay) { container ->
+        val dialog = context.createDialog(R.string.weather, action = 0) { container ->
             val body = DialogWeatherBinding.inflate(LayoutInflater.from(container.context), container, false)
             body.weatherIcon.setImageResource(info.iconRes)
             body.weatherTemp.text = info.formatTemp(info.temperature)

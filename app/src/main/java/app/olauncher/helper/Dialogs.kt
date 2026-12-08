@@ -66,7 +66,8 @@ class OlDialog(context: Context) : AlertDialog(context) {
 
 /**
  * Builds a dialog using the app's own layout: a title row with a close icon,
- * an optional [message] or custom [content], and a text [action] at the end.
+ * an optional [message] or custom [content], and a text [action] at the end
+ * (pass 0 for no action, closing only with the close icon).
  * [content] receives the container so the inflated view keeps its XML margins.
  */
 fun Context.createDialog(
@@ -81,7 +82,8 @@ fun Context.createDialog(
     val dialog = OlDialog(this)
     val binding = DialogBaseBinding.inflate(LayoutInflater.from(dialog.context))
     binding.tvTitle.setText(title)
-    binding.tvAction.setText(action)
+    if (action != 0) binding.tvAction.setText(action)
+    else binding.tvAction.isVisible = false
     if (message != 0) {
         binding.tvMessage.setText(message)
         binding.tvMessage.isVisible = true
