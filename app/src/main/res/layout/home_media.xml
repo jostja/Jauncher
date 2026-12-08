@@ -17,9 +17,18 @@
         android:visibility="gone"
         tools:visibility="visible">
 
+        <!-- Title and artist, with the heart on the other side -->
+        <LinearLayout
+            android:id="@+id/mediaHeader"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
         <LinearLayout
             android:id="@+id/mediaInfo"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
+            android:layout_weight="1"
             android:layout_height="wrap_content"
             android:background="?android:attr/selectableItemBackground"
             android:orientation="vertical"
@@ -34,7 +43,6 @@
                 android:ellipsize="end"
                 android:fontFamily="?attr/mainFontFamily"
                 android:textSize="16sp"
-                android:maxWidth="280dp"
                 android:maxLines="1"
                 tools:text="Song title" />
 
@@ -45,9 +53,23 @@
                 android:layout_height="wrap_content"
                 android:alpha="0.75"
                 android:ellipsize="end"
-                android:maxWidth="280dp"
                 android:maxLines="1"
                 tools:text="Artist" />
+        </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/mediaLike"
+                android:layout_width="34dp"
+                android:alpha="0.8"
+                android:layout_height="34dp"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="-6dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/media_like"
+                android:padding="9dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_heart" />
+
         </LinearLayout>
 
         <!-- Hairline that fills as the song plays; tap or drag to seek.
@@ -132,23 +154,6 @@
                 android:padding="9dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_media_next" />
-
-            <!-- Hidden with the heart, so "next" moves to the end -->
-            <Space
-                android:id="@+id/mediaLikeSpace"
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
-
-            <ImageButton
-                android:id="@+id/mediaLike"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:background="?android:attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/media_like"
-                android:padding="9dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_heart" />
         </LinearLayout>
     </LinearLayout>
 

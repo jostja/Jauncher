@@ -22,6 +22,8 @@ import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.bundleOf
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.setPadding
 import androidx.lifecycle.Observer
@@ -78,6 +80,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         deviceManager = context?.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
 
         widgets = HomeWidgets(this, binding.widgets, binding.dateWeather, binding.media, prefs)
+        keepMediaAboveNavigationBar()
         initObservers()
         setHomeAlignment(prefs.homeAlignment)
         initSwipeTouchListener()
@@ -282,6 +285,21 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.homeApp7.gravity = horizontalGravity
         binding.homeApp8.gravity = horizontalGravity
         widgets?.setAlignment(horizontalGravity)
+    }
+
+    /**
+     * The home screen draws behind the navigation bar, so lift the Spotify widget by the bar's
+     * height: small with gesture navigation, much taller with the back / home / recents buttons.
+     */
+    private fun keepMediaAboveNavigationBar() {
+        ViewCompat.setOnApplyWindowInsetsListener(binding.mainLayout) { _, insets ->
+            val navigationBar = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            (binding.media.root.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
+                it.bottomMargin = navigationBar + 24.dpToPx()
+                binding.media.root.layoutParams = it
+            }
+            insets
+        }
     }
 
     /** Swipe up on the left half opens Google search, on the right half the app list. */

@@ -117,6 +117,13 @@ class HomeWidgets(
             marginStart = if (gravity == Gravity.START) (-8).dpToPx() else 0
         }
         media.mediaInfo.gravity = gravity
+        // The heart sits on the side opposite the text
+        media.mediaHeader.removeView(media.mediaLike)
+        media.mediaHeader.addView(media.mediaLike, if (gravity == Gravity.END) 0 else 1)
+        (media.mediaLike.layoutParams as LinearLayout.LayoutParams).apply {
+            marginStart = if (gravity == Gravity.END) (-6).dpToPx() else 8.dpToPx()
+            marginEnd = if (gravity == Gravity.END) 8.dpToPx() else (-6).dpToPx()
+        }
         media.mediaTitle.gravity = gravity
         media.mediaArtist.gravity = gravity
     }
@@ -478,7 +485,6 @@ class HomeWidgets(
 
         val likeAction = findLikeAction(state)
         media.mediaLike.isVisible = likeAction != null
-        media.mediaLikeSpace.isVisible = likeAction != null
         if (likeAction != null) {
             val liked = isLikedState(likeAction)
             media.mediaLike.setImageResource(if (liked) R.drawable.ic_heart_filled else R.drawable.ic_heart)
