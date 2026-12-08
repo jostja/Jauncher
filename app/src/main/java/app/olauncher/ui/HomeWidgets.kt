@@ -503,8 +503,8 @@ class HomeWidgets(
 
         if (title.isNullOrBlank() || !(playing || recentlyPaused)) {
             media.mediaLayout.isVisible = false
-            // A quiet play button instead, so music can be started from home
-            media.mediaIdle.isVisible = isSpotifyInstalled()
+            // A quiet play button while Spotify is open but not playing; nothing when it isn't running
+            media.mediaIdle.isVisible = controller != null && isSpotifyInstalled()
             updateRootVisibility()
             return
         }
