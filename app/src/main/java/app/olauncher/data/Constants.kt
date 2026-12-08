@@ -27,6 +27,9 @@ object Constants {
         const val SHARE = "SHARE"
     }
 
+    // Prefs.mediaAlignment value: the Spotify widget follows the home screen alignment
+    const val MEDIA_ALIGNMENT_FOLLOW_HOME = -1
+
     /** What a home screen swipe does. Stored per gesture in [Prefs]. */
     object GestureAction {
         const val APP = 0 // the app chosen for swipe left / right

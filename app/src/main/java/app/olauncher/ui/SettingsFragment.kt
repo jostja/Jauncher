@@ -185,6 +185,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             }
 
             R.id.dailyWallpaper -> removeWallpaper()
+            R.id.widgetSpotify -> showMediaAlignmentMenu(view)
             R.id.appThemeText -> showAppThemeMenu(view, showSystem = true)
             R.id.swipeLeftApp -> toggleSwipeLeft()
             R.id.swipeRightApp -> toggleSwipeRight()
@@ -243,6 +244,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.swipeLeftApp.setOnLongClickListener(this)
         binding.swipeRightApp.setOnLongClickListener(this)
         binding.toggleLock.setOnLongClickListener(this)
+        binding.widgetSpotify.setOnLongClickListener(this)
     }
 
     private fun initObservers() {
@@ -422,6 +424,25 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             }
         }
         populateWidgets()
+    }
+
+    /** Spotify widget side: the home screen alignment, or always left / right. */
+    private fun showMediaAlignmentMenu(anchor: View) {
+        val options = listOf(
+            Constants.MEDIA_ALIGNMENT_FOLLOW_HOME to R.string.media_alignment_follow_home,
+            Gravity.START to R.string.media_alignment_left,
+            Gravity.END to R.string.media_alignment_right,
+        )
+        anchor.showPopupMenu(configure = { menu ->
+            options.forEachIndexed { index, (gravity, label) ->
+                menu.add(Menu.NONE, index, index, label).apply {
+                    isCheckable = true
+                    isChecked = prefs.mediaAlignment == gravity
+                }
+            }
+        }) { item ->
+            prefs.mediaAlignment = options[item.itemId].first
+        }
     }
 
     private fun toggleMediaWidget() {

@@ -144,6 +144,11 @@ class HomeWidgets(
         binding.calendarLayout.gravity = gravity
         for (i in 0 until binding.calendarLayout.childCount)
             (binding.calendarLayout.getChildAt(i) as? TextView)?.gravity = gravity
+        setMediaAlignment(prefs.mediaAlignment.takeIf { it != Constants.MEDIA_ALIGNMENT_FOLLOW_HOME } ?: gravity)
+    }
+
+    /** The Spotify widget can sit on its own side, set by a long press on it in settings. */
+    private fun setMediaAlignment(gravity: Int) {
         media.root.gravity = gravity
         media.mediaLayout.gravity = gravity
         (media.mediaIdle.layoutParams as LinearLayout.LayoutParams).apply {

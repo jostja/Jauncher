@@ -49,6 +49,7 @@ class Prefs(context: Context) {
     private val WEATHER_LOCATION_NAME = "WEATHER_LOCATION_NAME"
     private val CALENDAR_WIDGET = "CALENDAR_WIDGET"
     private val MEDIA_WIDGET = "MEDIA_WIDGET"
+    private val MEDIA_ALIGNMENT = "MEDIA_ALIGNMENT"
     private val CLOCK_SECONDS = "CLOCK_SECONDS"
     private val NEXT_ALARM = "NEXT_ALARM"
     private val SWIPE_LEFT_ACTION = "SWIPE_LEFT_ACTION"
@@ -222,6 +223,11 @@ class Prefs(context: Context) {
     var mediaWidget: Boolean
         get() = prefs.getBoolean(MEDIA_WIDGET, false)
         set(value) = prefs.edit { putBoolean(MEDIA_WIDGET, value) }
+
+    // Spotify widget side: Gravity.START / END, or Constants.MEDIA_ALIGNMENT_FOLLOW_HOME
+    var mediaAlignment: Int
+        get() = prefs.getInt(MEDIA_ALIGNMENT, Constants.MEDIA_ALIGNMENT_FOLLOW_HOME)
+        set(value) = prefs.edit { putInt(MEDIA_ALIGNMENT, value) }
 
     // Gesture actions, see Constants.GestureAction
     var swipeLeftAction: Int

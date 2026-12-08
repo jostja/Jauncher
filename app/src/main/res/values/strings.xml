@@ -195,7 +195,9 @@
     <string name="recents_needs_accessibility">To open recent apps, turn on Jauncher in the accessibility settings</string>
     <string name="navigation_buttons">Navigation buttons</string>
     <string name="gesture_contact_search">Contact search</string>
-    <string name="contacts_search_hint">" contacts"</string>
+    <string name="media_alignment_follow_home">Same as home screen</string>
+    <string name="media_alignment_left">Left</string>
+    <string name="media_alignment_right">Right</string>
     <string name="contacts_permission_needed">Contact search needs access to your contacts</string>
     <string name="contacts_write_permission_needed">Favorites are saved on your device contacts, which needs permission to change them</string>
     <string name="contact_favorite">Favorite</string>
@@ -209,7 +211,6 @@
     <string name="contact_no_options">No options for this contact</string>
     <string name="contact_action_failed">No app can open this</string>
     <string name="contact_number_row">%1$s   %2$s</string>
-    <string name="contact_page_hint">Swipe left to call, right to chat. Hold either for more apps, hold the name for favorites.</string>
     <string name="next_alarm">Next alarm</string>
     <string name="weather">Weather</string>
     <string name="calendar">Calendar</string>
