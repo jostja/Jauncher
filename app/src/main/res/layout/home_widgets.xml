@@ -144,4 +144,39 @@
                 android:src="@drawable/ic_heart" />
         </LinearLayout>
     </LinearLayout>
+
+    <!-- Shown instead when Spotify is not playing: tap play to resume, the name to open Spotify -->
+    <LinearLayout
+        android:id="@+id/mediaIdle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="-8dp"
+        android:layout_marginTop="12dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <ImageButton
+            android:id="@+id/mediaIdlePlay"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:alpha="0.8"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/media_play_spotify"
+            android:padding="9dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_media_play" />
+
+        <TextView
+            android:id="@+id/mediaIdleLabel"
+            style="@style/TextSmall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:alpha="0.6"
+            android:background="?android:attr/selectableItemBackground"
+            android:paddingHorizontal="4dp"
+            android:paddingVertical="6dp"
+            android:text="@string/spotify" />
+    </LinearLayout>
 </LinearLayout>

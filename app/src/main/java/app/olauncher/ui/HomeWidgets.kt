@@ -16,6 +16,7 @@ import android.text.SpannableString
 import android.text.format.DateFormat
 import android.text.style.ForegroundColorSpan
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.FrameLayout
@@ -66,6 +67,8 @@ class HomeWidgets(
         binding.mediaInfo.setOnClickListener { openSpotify() }
         binding.mediaPrevious.setOnClickListener { controller?.transportControls?.skipToPrevious() }
         binding.mediaNext.setOnClickListener { controller?.transportControls?.skipToNext() }
+        binding.mediaIdleLabel.setOnClickListener { openSpotify() }
+        binding.mediaIdlePlay.setOnClickListener { startSpotifyPlayback() }
         binding.mediaPlayPause.setOnClickListener {
             val controls = controller?.transportControls ?: return@setOnClickListener
             if (isPlaying(controller?.playbackState)) controls.pause() else controls.play()
@@ -100,6 +103,9 @@ class HomeWidgets(
         for (i in 0 until binding.calendarLayout.childCount)
             (binding.calendarLayout.getChildAt(i) as? TextView)?.gravity = gravity
         binding.mediaLayout.gravity = gravity
+        (binding.mediaIdle.layoutParams as LinearLayout.LayoutParams).apply {
+            marginStart = if (gravity == Gravity.START) (-8).dpToPx() else 0
+        }
         binding.mediaInfo.gravity = gravity
         binding.mediaTitle.gravity = gravity
         binding.mediaArtist.gravity = gravity
@@ -114,7 +120,8 @@ class HomeWidgets(
     private fun updateRootVisibility() {
         binding.root.isVisible = binding.weatherLayout.isVisible ||
                 binding.calendarLayout.isVisible ||
-                binding.mediaLayout.isVisible
+                binding.mediaLayout.isVisible ||
+                binding.mediaIdle.isVisible
     }
 
     // region Weather
@@ -393,6 +400,7 @@ class HomeWidgets(
     private fun startMedia() {
         if (!prefs.mediaWidget || !hasNotificationAccess()) {
             binding.mediaLayout.isVisible = false
+            binding.mediaIdle.isVisible = false
             return
         }
         if (sessionManager != null) return
@@ -404,6 +412,7 @@ class HomeWidgets(
         } catch (e: SecurityException) {
             // Notification access was revoked in the meantime
             binding.mediaLayout.isVisible = false
+            binding.mediaIdle.isVisible = false
         }
     }
 
@@ -451,9 +460,12 @@ class HomeWidgets(
 
         if (title.isNullOrBlank() || !(playing || recentlyPaused)) {
             binding.mediaLayout.isVisible = false
+            // A quiet play button instead, so music can be started from home
+            binding.mediaIdle.isVisible = isSpotifyInstalled()
             updateRootVisibility()
             return
         }
+        binding.mediaIdle.isVisible = false
         if (!playing) handler.postDelayed(hideMediaRunnable, PAUSED_GRACE_MS - pausedFor + 500)
 
         binding.mediaTitle.text = title
@@ -471,6 +483,34 @@ class HomeWidgets(
 
         binding.mediaLayout.isVisible = true
         updateRootVisibility()
+    }
+
+    private fun isSpotifyInstalled(): Boolean =
+        context.packageManager.getLaunchIntentForPackage(Constants.SPOTIFY_PACKAGE) != null
+
+    /**
+     * Resumes Spotify from the home screen. With a live session that is a plain play;
+     * otherwise a media play key goes to Spotify, which resumes what was last playing.
+     * If nothing is playing a few seconds later, Spotify is opened instead.
+     */
+    private fun startSpotifyPlayback() {
+        val controls = controller?.transportControls
+        if (controls != null) {
+            controls.play()
+        } else {
+            for (keyAction in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+                val intent = Intent(Intent.ACTION_MEDIA_BUTTON)
+                    .setPackage(Constants.SPOTIFY_PACKAGE)
+                    .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(keyAction, KeyEvent.KEYCODE_MEDIA_PLAY))
+                context.sendBroadcast(intent)
+            }
+        }
+        handler.removeCallbacks(openSpotifyIfSilent)
+        handler.postDelayed(openSpotifyIfSilent, 3_000)
+    }
+
+    private val openSpotifyIfSilent = Runnable {
+        if (fragment.isResumed && !isPlaying(controller?.playbackState)) openSpotify()
     }
 
     private fun isPlaying(state: PlaybackState?): Boolean = when (state?.state) {
