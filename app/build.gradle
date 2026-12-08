@@ -1,6 +1,13 @@
 apply plugin: 'com.android.application'
 apply plugin: 'kotlin-android'
 
+// Fixed signing key for builds you install yourself, so a new APK updates the old one
+// instead of needing a reinstall. Set by the GitHub build from repository secrets;
+// without them, Android's default (per-machine) debug key is used as before.
+def jauncherKeystore = System.getenv("JAUNCHER_KEYSTORE_PATH")
+def jauncherKeystorePassword = System.getenv("JAUNCHER_KEYSTORE_PASSWORD")
+def useJauncherKey = jauncherKeystore && jauncherKeystorePassword && file(jauncherKeystore).exists()
+
 android {
     compileSdk 36
 
@@ -24,6 +31,18 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (useJauncherKey) {
+            jauncher {
+                storeFile file(jauncherKeystore)
+                storePassword jauncherKeystorePassword
+                storeType "pkcs12"
+                keyAlias "jauncher"
+                keyPassword jauncherKeystorePassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             debuggable false
@@ -34,6 +53,7 @@ android {
             debuggable true
             minifyEnabled false
             applicationIdSuffix ".debug"
+            if (useJauncherKey) signingConfig signingConfigs.jauncher
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

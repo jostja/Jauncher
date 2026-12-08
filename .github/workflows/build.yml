@@ -19,7 +19,23 @@ jobs:
       # Caches Gradle downloads between runs; the Android SDK is preinstalled on the runner
       - uses: gradle/actions/setup-gradle@v4
 
+      # The fixed signing key lets new builds install over old ones. It comes from the
+      # repository secrets; without them the build still works, with a throwaway key.
+      - name: Set up signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.JAUNCHER_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/jauncher.p12"
+            echo "JAUNCHER_KEYSTORE_PATH=$RUNNER_TEMP/jauncher.p12" >> "$GITHUB_ENV"
+            echo "Signing with the fixed Jauncher key"
+          else
+            echo "::warning::No signing key secret set, this APK will not update an installed one"
+          fi
+
       - name: Build debug APK
+        env:
+          JAUNCHER_KEYSTORE_PASSWORD: ${{ secrets.JAUNCHER_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
