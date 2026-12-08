@@ -301,6 +301,9 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.dateTimeLayout.isVisible = prefs.dateTimeVisibility != Constants.DateTime.OFF
         binding.clock.isVisible = Constants.DateTime.isTimeVisible(prefs.dateTimeVisibility)
         binding.date.isVisible = Constants.DateTime.isDateVisible(prefs.dateTimeVisibility)
+        // TextClock ticks every second on its own once the format has seconds
+        binding.clock.format12Hour = if (prefs.clockSeconds) "h:mm:ss" else "h:mm"
+        binding.clock.format24Hour = if (prefs.clockSeconds) "H:mm:ss" else "H:mm"
         // Without the clock above them, keep the widgets clear of the status bar
         (binding.widgets.root.layoutParams as? LinearLayout.LayoutParams)?.let {
             it.topMargin = if (binding.dateTimeLayout.isVisible) 0 else 56.dpToPx()

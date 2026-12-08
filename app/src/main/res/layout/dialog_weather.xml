@@ -44,6 +44,22 @@
         android:textColor="?attr/primaryColor"
         tools:text="Partly cloudy" />
 
+    <!-- Next hours: time, symbol and temperature in columns, added in code -->
+    <LinearLayout
+        android:id="@+id/weatherHourly"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:orientation="horizontal" />
+
+    <!-- Next days: day, symbol and high / low per row, added in code -->
+    <LinearLayout
+        android:id="@+id/weatherDaily"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:orientation="vertical" />
+
     <!-- Label / value rows, added in code -->
     <LinearLayout
         android:id="@+id/weatherRows"

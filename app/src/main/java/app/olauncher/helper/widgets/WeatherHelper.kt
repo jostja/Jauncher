@@ -38,12 +38,14 @@ data class WeatherInfo(
     val sunrise: String?, // local time, "HH:mm"
     val sunset: String?,
     val fahrenheit: Boolean,
+    val hourly: List<HourForecast> = emptyList(), // from the current hour on
+    val daily: List<DayForecast> = emptyList(), // today first
 ) {
     val condition: WeatherCondition get() = WeatherCondition.fromWmoCode(weatherCode)
 
     @get:DrawableRes
     val iconRes: Int
-        get() = if (condition == WeatherCondition.CLEAR && !isDay) R.drawable.ic_weather_moon else condition.iconRes
+        get() = WeatherCondition.iconFor(weatherCode, isDay)
 
     fun formatTemp(value: Double): String = "${Math.round(value)}°"
 
@@ -68,15 +70,76 @@ data class WeatherInfo(
                 sunrise = daily?.optJSONArray("sunrise")?.optString(0)?.substringAfter('T', "")?.takeIf { it.isNotEmpty() },
                 sunset = daily?.optJSONArray("sunset")?.optString(0)?.substringAfter('T', "")?.takeIf { it.isNotEmpty() },
                 fahrenheit = units?.optString("temperature_2m")?.contains("F") == true,
+                hourly = parseHourly(root.optJSONObject("hourly"), current.optString("time")),
+                daily = parseDaily(daily),
             )
         } catch (e: Exception) {
             e.printStackTrace()
             null
         }
 
+        private fun parseHourly(hourly: JSONObject?, currentTime: String): List<HourForecast> {
+            hourly ?: return emptyList()
+            val times = hourly.optJSONArray("time") ?: return emptyList()
+            val temps = hourly.optJSONArray("temperature_2m") ?: return emptyList()
+            val codes = hourly.optJSONArray("weather_code") ?: return emptyList()
+            val isDay = hourly.optJSONArray("is_day")
+            // Times are local "yyyy-MM-ddTHH:mm", so string order is time order
+            val currentHour = currentTime.take(13)
+            val result = mutableListOf<HourForecast>()
+            for (i in 0 until times.length()) {
+                val time = times.optString(i)
+                if (time.take(13) < currentHour) continue
+                val temp = temps.optDoubleOrNull(i) ?: continue
+                result += HourForecast(
+                    time = time.substringAfter('T'),
+                    temperature = temp,
+                    weatherCode = codes.optInt(i),
+                    isDay = isDay?.optInt(i, 1) != 0,
+                )
+            }
+            return result
+        }
+
+        private fun parseDaily(daily: JSONObject?): List<DayForecast> {
+            daily ?: return emptyList()
+            val dates = daily.optJSONArray("time") ?: return emptyList()
+            val codes = daily.optJSONArray("weather_code") ?: return emptyList()
+            return (0 until dates.length()).map { i ->
+                DayForecast(
+                    date = dates.optString(i),
+                    weatherCode = codes.optInt(i),
+                    high = daily.optJSONArray("temperature_2m_max")?.optDoubleOrNull(i),
+                    low = daily.optJSONArray("temperature_2m_min")?.optDoubleOrNull(i),
+                    rainChance = daily.optJSONArray("precipitation_probability_max")?.optDoubleOrNull(i)?.let { Math.round(it).toInt() },
+                )
+            }
+        }
+
         private fun org.json.JSONArray.optDoubleOrNull(index: Int): Double? =
             if (length() > index && !isNull(index)) optDouble(index).takeIf { !it.isNaN() } else null
     }
+}
+
+data class HourForecast(
+    val time: String, // local "HH:mm"
+    val temperature: Double,
+    val weatherCode: Int,
+    val isDay: Boolean,
+) {
+    @get:DrawableRes
+    val iconRes: Int get() = WeatherCondition.iconFor(weatherCode, isDay)
+}
+
+data class DayForecast(
+    val date: String, // local "yyyy-MM-dd"
+    val weatherCode: Int,
+    val high: Double?,
+    val low: Double?,
+    val rainChance: Int?,
+) {
+    @get:DrawableRes
+    val iconRes: Int get() = WeatherCondition.iconFor(weatherCode, true)
 }
 
 enum class WeatherCondition(@DrawableRes val iconRes: Int, @StringRes val labelRes: Int) {
@@ -102,6 +165,13 @@ enum class WeatherCondition(@DrawableRes val iconRes: Int, @StringRes val labelR
             95, 96, 99 -> STORM
             else -> CLOUDY
         }
+
+        /** Like [fromWmoCode]'s icon, but a moon for clear nights. */
+        @DrawableRes
+        fun iconFor(code: Int, isDay: Boolean): Int {
+            val condition = fromWmoCode(code)
+            return if (condition == CLEAR && !isDay) R.drawable.ic_weather_moon else condition.iconRes
+        }
     }
 }
 
@@ -119,8 +189,9 @@ object WeatherHelper {
             Locale.US,
             "https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f" +
                     "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day" +
-                    "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset" +
-                    "&timezone=auto&forecast_days=1%s",
+                    "&hourly=temperature_2m,weather_code,is_day" +
+                    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset" +
+                    "&timezone=auto&forecast_days=5%s",
             latitude,
             longitude,
             if (fahrenheit) "&temperature_unit=fahrenheit&wind_speed_unit=mph" else ""

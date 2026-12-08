@@ -19,6 +19,7 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.app.NotificationManagerCompat
@@ -129,7 +130,9 @@ class HomeWidgets(
         renderWeather()
 
         val now = System.currentTimeMillis()
-        val stale = now - prefs.weatherCacheTime > Constants.WEATHER_REFRESH_MINUTES * 60_000L
+        // Weather cached by older versions has no forecast yet
+        val stale = now - prefs.weatherCacheTime > Constants.WEATHER_REFRESH_MINUTES * 60_000L ||
+                WeatherInfo.fromJson(prefs.weatherCache)?.hourly.isNullOrEmpty()
         // After a failed attempt, wait a bit instead of retrying on every return to home
         val recentlyTried = now - lastWeatherAttempt < 2 * 60_000L
         if (!stale || recentlyTried || weatherJob?.isActive == true) return
@@ -169,8 +172,28 @@ class HomeWidgets(
             body.weatherTemp.text = info.formatTemp(info.temperature)
             body.weatherCondition.text = context.getString(info.condition.labelRes)
 
+            // Every other hour for the next 12 hours
+            info.hourly.filterIndexed { index, _ -> index % 2 == 0 }.take(6).forEachIndexed { index, hour ->
+                val label = if (index == 0) context.getString(R.string.weather_now) else formatHour(hour.time)
+                body.weatherHourly.addView(
+                    createHourColumn(label, hour.iconRes, info.formatTemp(hour.temperature)),
+                    LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                )
+            }
+            body.weatherHourly.isVisible = body.weatherHourly.childCount > 0
+
+            info.daily.take(5).forEachIndexed { index, day ->
+                if (day.high == null || day.low == null) return@forEachIndexed
+                val label = if (index == 0) context.getString(R.string.calendar_today) else formatWeekday(day.date)
+                body.weatherDaily.addView(
+                    createDayRow(label, day.iconRes, context.getString(R.string.weather_high_low, info.formatTemp(day.high), info.formatTemp(day.low)))
+                )
+            }
+            body.weatherDaily.isVisible = body.weatherDaily.childCount > 0
+
             val rows = mutableListOf<Pair<Int, String>>()
-            if (info.high != null && info.low != null)
+            // Today's high / low is already in the daily list when there is one
+            if (info.high != null && info.low != null && body.weatherDaily.childCount == 0)
                 rows += R.string.weather_label_high_low to
                         context.getString(R.string.weather_high_low, info.formatTemp(info.high), info.formatTemp(info.low))
             info.rainChance?.let { rows += R.string.weather_label_rain to "$it%" }
@@ -188,6 +211,64 @@ class HomeWidgets(
             body.root
         }
         dialog.showRespectingStatusBar()
+    }
+
+    private fun createHourColumn(label: String, iconRes: Int, temp: String): View =
+        LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            addView(TextView(context, null, 0, R.style.TextSmall).apply {
+                text = label
+                textSize = 12f
+                alpha = 0.6f
+                maxLines = 1
+                setTextColor(context.getColorFromAttr(R.attr.primaryColor))
+            })
+            addView(ImageView(context).apply {
+                setImageResource(iconRes)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, LinearLayout.LayoutParams(22.dpToPx(), 22.dpToPx()).apply { setMargins(0, 6.dpToPx(), 0, 6.dpToPx()) })
+            addView(TextView(context, null, 0, R.style.TextSmall).apply {
+                text = temp
+                setTextColor(context.getColorFromAttr(R.attr.primaryColor))
+            })
+        }
+
+    private fun createDayRow(label: String, iconRes: Int, temps: String): View =
+        LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 5.dpToPx(), 0, 5.dpToPx())
+            addView(TextView(context, null, 0, R.style.TextSmall).apply {
+                text = label
+                setTextColor(context.getColorFromAttr(R.attr.primaryColor))
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(ImageView(context).apply {
+                setImageResource(iconRes)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, LinearLayout.LayoutParams(20.dpToPx(), 20.dpToPx()))
+            addView(TextView(context, null, 0, R.style.TextSmallBold).apply {
+                text = temps
+                gravity = Gravity.END
+                setTextColor(context.getColorFromAttr(R.attr.primaryColor))
+            }, LinearLayout.LayoutParams(88.dpToPx(), LinearLayout.LayoutParams.WRAP_CONTENT))
+        }
+
+    /** "14:00" from the API as "14:00" or "2 PM", following the 12/24 hour setting. */
+    private fun formatHour(hhmm: String): String = try {
+        val parsed = SimpleDateFormat("HH:mm", Locale.US).parse(hhmm)
+        val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h a"
+        if (parsed == null) hhmm else SimpleDateFormat(pattern, Locale.getDefault()).format(parsed)
+    } catch (e: Exception) {
+        hhmm
+    }
+
+    /** "2026-12-09" as a short weekday, e.g. "Wed". */
+    private fun formatWeekday(date: String): String = try {
+        val parsed = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(date)
+        if (parsed == null) date else SimpleDateFormat("EEE", Locale.getDefault()).format(parsed)
+    } catch (e: Exception) {
+        date
     }
 
     private fun createWeatherRow(label: String, value: String): View {
