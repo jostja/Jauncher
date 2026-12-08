@@ -303,9 +303,16 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     /** Swipe up on the left half opens Google search, on the right half the app list. */
-    private fun onHomeSwipeUp(fromLeft: Boolean) {
-        if (fromLeft) SearchHelper.openGoogleSearch(requireContext())
-        else showAppList(Constants.FLAG_LAUNCH_APP)
+    private fun onHomeSwipeUp(fromLeft: Boolean) =
+        runGestureAction(if (fromLeft) prefs.swipeUpLeftAction else prefs.swipeUpRightAction)
+
+    /** Runs a gesture's chosen action; [openApp] handles [Constants.GestureAction.APP]. */
+    private fun runGestureAction(action: Int, openApp: () -> Unit = {}) {
+        when (action) {
+            Constants.GestureAction.APP_SEARCH -> showAppList(Constants.FLAG_LAUNCH_APP)
+            Constants.GestureAction.GOOGLE_SEARCH -> SearchHelper.openGoogleSearch(requireContext())
+            else -> openApp()
+        }
     }
 
     private fun populateDateTime() {
@@ -586,28 +593,32 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun openSwipeRightApp() {
         if (!prefs.swipeRightEnabled) return
-        launchAppOrShortcut(
-            appName = prefs.appNameSwipeRight,
-            packageName = prefs.appPackageSwipeRight,
-            activityClassName = prefs.appActivityClassNameRight,
-            shortcutId = prefs.shortcutIdSwipeRight,
-            isShortcut = prefs.isShortcutSwipeRight,
-            userString = prefs.appUserSwipeRight,
-            fallback = { openDialerApp(requireContext()) }
-        )
+        runGestureAction(prefs.swipeRightAction) {
+            launchAppOrShortcut(
+                appName = prefs.appNameSwipeRight,
+                packageName = prefs.appPackageSwipeRight,
+                activityClassName = prefs.appActivityClassNameRight,
+                shortcutId = prefs.shortcutIdSwipeRight,
+                isShortcut = prefs.isShortcutSwipeRight,
+                userString = prefs.appUserSwipeRight,
+                fallback = { openDialerApp(requireContext()) }
+            )
+        }
     }
 
     private fun openSwipeLeftApp() {
         if (!prefs.swipeLeftEnabled) return
-        launchAppOrShortcut(
-            appName = prefs.appNameSwipeLeft,
-            packageName = prefs.appPackageSwipeLeft,
-            activityClassName = prefs.appActivityClassNameSwipeLeft,
-            shortcutId = prefs.shortcutIdSwipeLeft,
-            isShortcut = prefs.isShortcutSwipeLeft,
-            userString = prefs.appUserSwipeLeft,
-            fallback = { openCameraApp(requireContext()) }
-        )
+        runGestureAction(prefs.swipeLeftAction) {
+            launchAppOrShortcut(
+                appName = prefs.appNameSwipeLeft,
+                packageName = prefs.appPackageSwipeLeft,
+                activityClassName = prefs.appActivityClassNameSwipeLeft,
+                shortcutId = prefs.shortcutIdSwipeLeft,
+                isShortcut = prefs.isShortcutSwipeLeft,
+                userString = prefs.appUserSwipeLeft,
+                fallback = { openCameraApp(requireContext()) }
+            )
+        }
     }
 
     private fun showAppList(flag: Int, rename: Boolean = false, includeHiddenApps: Boolean = false) {

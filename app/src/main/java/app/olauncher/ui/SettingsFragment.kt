@@ -144,8 +144,10 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 populateWidgets()
             }
 
-            R.id.swipeLeftApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_LEFT_APP)
-            R.id.swipeRightApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_RIGHT_APP)
+            R.id.swipeLeftApp -> showSwipeMenu(view, isLeft = true)
+            R.id.swipeRightApp -> showSwipeMenu(view, isLeft = false)
+            R.id.swipeUpLeft -> showSwipeUpMenu(view, isLeft = true)
+            R.id.swipeUpRight -> showSwipeUpMenu(view, isLeft = false)
 
             R.id.aboutOlauncher -> {
                 prefs.aboutClicked = true
@@ -212,6 +214,8 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.clockSeconds.setOnClickListener(this)
         binding.swipeLeftApp.setOnClickListener(this)
         binding.swipeRightApp.setOnClickListener(this)
+        binding.swipeUpLeft.setOnClickListener(this)
+        binding.swipeUpRight.setOnClickListener(this)
         binding.appThemeText.setOnClickListener(this)
         binding.textSizeValue.setOnClickListener(this)
         binding.boldFont.setOnClickListener(this)
@@ -768,8 +772,10 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun populateSwipeApps() {
-        binding.swipeLeftApp.text = prefs.appNameSwipeLeft
-        binding.swipeRightApp.text = prefs.appNameSwipeRight
+        binding.swipeLeftApp.text = gestureActionLabel(prefs.swipeLeftAction, prefs.appNameSwipeLeft)
+        binding.swipeRightApp.text = gestureActionLabel(prefs.swipeRightAction, prefs.appNameSwipeRight)
+        binding.swipeUpLeft.text = gestureActionLabel(prefs.swipeUpLeftAction, "")
+        binding.swipeUpRight.text = gestureActionLabel(prefs.swipeUpRightAction, "")
         if (!prefs.swipeLeftEnabled)
             binding.swipeLeftApp.setTextColor(requireContext().getColorFromAttr(R.attr.primaryColorTrans50))
         if (!prefs.swipeRightEnabled)
@@ -781,6 +787,46 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 //                && requireContext().isPackageInstalled(Constants.DIGITAL_WELLBEING_SAMSUNG_PACKAGE_NAME).not()
 //                && prefs.hideDigitalWellbeing.not()
 //    }
+
+    private fun gestureActionLabel(action: Int, appName: String): String = when (action) {
+        Constants.GestureAction.APP_SEARCH -> getString(R.string.gesture_app_search)
+        Constants.GestureAction.GOOGLE_SEARCH -> getString(R.string.gesture_google_search)
+        else -> appName
+    }
+
+    private fun addSearchActions(menu: Menu) {
+        menu.add(Menu.NONE, Constants.GestureAction.APP_SEARCH, 1, R.string.gesture_app_search)
+        menu.add(Menu.NONE, Constants.GestureAction.GOOGLE_SEARCH, 2, R.string.gesture_google_search)
+    }
+
+    /** Swipe left / right: an app (picked from the app list), app search or Google search. */
+    private fun showSwipeMenu(anchor: View, isLeft: Boolean) {
+        val enabled = if (isLeft) prefs.swipeLeftEnabled else prefs.swipeRightEnabled
+        if (!enabled) {
+            requireContext().showToast(getString(R.string.long_press_to_enable))
+            return
+        }
+        anchor.showPopupMenu(
+            configure = { menu ->
+                menu.add(Menu.NONE, Constants.GestureAction.APP, 0, R.string.gesture_open_app)
+                addSearchActions(menu)
+            }
+        ) { item ->
+            if (isLeft) prefs.swipeLeftAction = item.itemId else prefs.swipeRightAction = item.itemId
+            if (item.itemId == Constants.GestureAction.APP)
+                showAppListIfEnabled(if (isLeft) Constants.FLAG_SET_SWIPE_LEFT_APP else Constants.FLAG_SET_SWIPE_RIGHT_APP)
+            else
+                populateSwipeApps()
+        }
+    }
+
+    /** Swipe up on the left / right half of the screen: app search or Google search. */
+    private fun showSwipeUpMenu(anchor: View, isLeft: Boolean) {
+        anchor.showPopupMenu(configure = { menu -> addSearchActions(menu) }) { item ->
+            if (isLeft) prefs.swipeUpLeftAction = item.itemId else prefs.swipeUpRightAction = item.itemId
+            populateSwipeApps()
+        }
+    }
 
     private fun showAppListIfEnabled(flag: Int) {
         if ((flag == Constants.FLAG_SET_SWIPE_LEFT_APP) and !prefs.swipeLeftEnabled) {

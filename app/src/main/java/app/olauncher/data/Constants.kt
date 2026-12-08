@@ -27,6 +27,13 @@ object Constants {
         const val SHARE = "SHARE"
     }
 
+    /** What a home screen swipe does. Stored per gesture in [Prefs]. */
+    object GestureAction {
+        const val APP = 0 // the app chosen for swipe left / right
+        const val APP_SEARCH = 1
+        const val GOOGLE_SEARCH = 2
+    }
+
     object DateTime {
         const val OFF = 0
         const val ON = 1

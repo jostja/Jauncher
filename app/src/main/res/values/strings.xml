@@ -184,6 +184,13 @@
     <!-- Home widgets -->
     <string name="clock_seconds">Clock seconds</string>
     <string name="widgets">Widgets</string>
+    <string name="gesture_swipe_left">Swipe left</string>
+    <string name="gesture_swipe_right">Swipe right</string>
+    <string name="gesture_swipe_up_left">Swipe up, left half</string>
+    <string name="gesture_swipe_up_right">Swipe up, right half</string>
+    <string name="gesture_open_app">Open an app…</string>
+    <string name="gesture_app_search">App search</string>
+    <string name="gesture_google_search">Google search</string>
     <string name="next_alarm">Next alarm</string>
     <string name="weather">Weather</string>
     <string name="calendar">Calendar</string>

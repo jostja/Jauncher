@@ -50,6 +50,10 @@ class Prefs(context: Context) {
     private val MEDIA_WIDGET = "MEDIA_WIDGET"
     private val CLOCK_SECONDS = "CLOCK_SECONDS"
     private val NEXT_ALARM = "NEXT_ALARM"
+    private val SWIPE_LEFT_ACTION = "SWIPE_LEFT_ACTION"
+    private val SWIPE_RIGHT_ACTION = "SWIPE_RIGHT_ACTION"
+    private val SWIPE_UP_LEFT_ACTION = "SWIPE_UP_LEFT_ACTION"
+    private val SWIPE_UP_RIGHT_ACTION = "SWIPE_UP_RIGHT_ACTION"
     // Home button for recents feature disabled
     // private val HOME_BUTTON_SHOW_RECENTS = "HOME_BUTTON_SHOW_RECENTS"
 
@@ -212,6 +216,23 @@ class Prefs(context: Context) {
     var mediaWidget: Boolean
         get() = prefs.getBoolean(MEDIA_WIDGET, false)
         set(value) = prefs.edit { putBoolean(MEDIA_WIDGET, value) }
+
+    // Gesture actions, see Constants.GestureAction
+    var swipeLeftAction: Int
+        get() = prefs.getInt(SWIPE_LEFT_ACTION, Constants.GestureAction.APP)
+        set(value) = prefs.edit { putInt(SWIPE_LEFT_ACTION, value) }
+
+    var swipeRightAction: Int
+        get() = prefs.getInt(SWIPE_RIGHT_ACTION, Constants.GestureAction.APP)
+        set(value) = prefs.edit { putInt(SWIPE_RIGHT_ACTION, value) }
+
+    var swipeUpLeftAction: Int
+        get() = prefs.getInt(SWIPE_UP_LEFT_ACTION, Constants.GestureAction.GOOGLE_SEARCH)
+        set(value) = prefs.edit { putInt(SWIPE_UP_LEFT_ACTION, value) }
+
+    var swipeUpRightAction: Int
+        get() = prefs.getInt(SWIPE_UP_RIGHT_ACTION, Constants.GestureAction.APP_SEARCH)
+        set(value) = prefs.edit { putInt(SWIPE_UP_RIGHT_ACTION, value) }
 
     var nextAlarm: Boolean
         get() = prefs.getBoolean(NEXT_ALARM, true)
