@@ -159,8 +159,8 @@ class ContactsFragment : BaseFragment() {
             toggleFavorite()
             true
         }
-        contactCall.setOnClickListener { callWithPhone() }
-        contactChat.setOnClickListener { chatWithSms() }
+        contactCall.setOnClickListener { runDefault(isCall = true) }
+        contactChat.setOnClickListener { runDefault(isCall = false) }
         contactCall.setOnLongClickListener {
             showActionMenu(it, isCall = true)
             true
@@ -170,8 +170,8 @@ class ContactsFragment : BaseFragment() {
             true
         }
         contactPage.setOnTouchListener(object : OnSwipeTouchListener(requireContext()) {
-            override fun onSwipeLeft() = callWithPhone()
-            override fun onSwipeRight() = chatWithSms()
+            override fun onSwipeLeft() = runDefault(isCall = true)
+            override fun onSwipeRight() = runDefault(isCall = false)
             override fun onSwipeDown() = closeContactPage()
         })
     }
@@ -183,6 +183,8 @@ class ContactsFragment : BaseFragment() {
         binding.contactName.text = contact.name
         binding.contactStar.isVisible = contact.starred
         binding.contactNumbers.removeAllViews()
+        appActions = emptyList()
+        showDefaults()
         // The background is a see-through shade, so hide the search instead of covering it
         binding.contactSearchLayout.isInvisible = true
         binding.contactPage.isVisible = true
@@ -197,6 +199,7 @@ class ContactsFragment : BaseFragment() {
             numbers = loadedNumbers
             appActions = loadedActions
             showNumbers()
+            showDefaults()
         }
     }
 
@@ -276,22 +279,60 @@ class ContactsFragment : BaseFragment() {
         startAction(ContactsHelper.smsIntent(number))
     }
 
-    /** Long press on call or chat: the phone or SMS app, then every linked app of that kind. */
+    // ---- Defaults: per contact, which app a tap or swipe on Call / Chat uses ----
+
+    private fun actionsOfKind(isCall: Boolean) = appActions.filter { it.isCall == isCall }
+
+    /** The saved app for this contact, or null for the phone / SMS app (also when it's gone). */
+    private fun defaultAction(isCall: Boolean): ContactAppAction? {
+        val saved = prefs.getContactDefault(contact?.lookupKey ?: return null, isCall)
+        return if (saved.isEmpty()) null else actionsOfKind(isCall).firstOrNull { it.mimeType == saved }
+    }
+
+    private fun runDefault(isCall: Boolean) {
+        val action = defaultAction(isCall)
+        when {
+            action != null -> startAction(action.intent)
+            isCall -> callWithPhone()
+            else -> chatWithSms()
+        }
+    }
+
+    /** "Call  WhatsApp", with the default dimmed like a number's label; plain when there's no choice. */
+    private fun showDefaults() {
+        val labelColor = requireContext().getColorFromAttr(R.attr.primaryColorTrans50)
+        for (isCall in listOf(true, false)) {
+            val view = if (isCall) binding.contactCall else binding.contactChat
+            val title = getString(if (isCall) R.string.contact_call else R.string.contact_chat)
+            if (actionsOfKind(isCall).isEmpty()) {
+                view.text = title
+                continue
+            }
+            val label = defaultAction(isCall)?.label
+                ?: getString(if (isCall) R.string.contact_phone_call else R.string.contact_sms)
+            val row = getString(R.string.contact_action_row, title, label)
+            view.text = SpannableString(row).apply {
+                setSpan(ForegroundColorSpan(labelColor), title.length, row.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+    }
+
+    /** Long press on Call or Chat: pick which app a tap or swipe uses for this contact. */
     private fun showActionMenu(anchor: View, isCall: Boolean) {
-        val actions = appActions.filter { it.isCall == isCall }
+        val lookupKey = contact?.lookupKey ?: return
+        val actions = actionsOfKind(isCall)
+        val current = defaultAction(isCall)
         anchor.showPopupMenu(gravity = Gravity.START, configure = { menu ->
-            if (currentNumber() != null)
-                menu.add(Menu.NONE, 0, 0, if (isCall) R.string.contact_phone_call else R.string.contact_sms)
+            menu.add(Menu.NONE, 0, 0, if (isCall) R.string.contact_phone_call else R.string.contact_sms)
+                .isChecked = current == null
             actions.forEachIndexed { index, action ->
-                menu.add(Menu.NONE, index + 1, index + 1, "${action.appLabel}: ${action.summary}")
+                menu.add(Menu.NONE, index + 1, index + 1, action.label).isChecked = action == current
             }
-            if (menu.size() == 0)
-                menu.add(Menu.NONE, -1, 0, R.string.contact_no_options).isEnabled = false
+            menu.setGroupCheckable(Menu.NONE, true, true)
         }) { item ->
-            when (item.itemId) {
-                0 -> if (isCall) callWithPhone() else chatWithSms()
-                in 1..actions.size -> startAction(actions[item.itemId - 1].intent)
-            }
+            val mimeType = if (item.itemId == 0) "" else actions[item.itemId - 1].mimeType
+            prefs.setContactDefault(lookupKey, isCall, mimeType)
+            showDefaults()
         }
     }
 

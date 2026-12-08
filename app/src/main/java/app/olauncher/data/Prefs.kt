@@ -246,6 +246,19 @@ class Prefs(context: Context) {
         get() = prefs.getInt(SWIPE_UP_RIGHT_ACTION, Constants.GestureAction.APP_SEARCH)
         set(value) = prefs.edit { putInt(SWIPE_UP_RIGHT_ACTION, value) }
 
+    /**
+     * Per contact, the app used for a tap or swipe on Call or Chat: the action's MIME type
+     * (e.g. vnd.android.cursor.item/vnd.com.whatsapp.voip.call), or "" for phone / SMS.
+     */
+    fun getContactDefault(lookupKey: String, isCall: Boolean): String =
+        prefs.getString(contactDefaultKey(lookupKey, isCall), "").orEmpty()
+
+    fun setContactDefault(lookupKey: String, isCall: Boolean, mimeType: String) =
+        prefs.edit { putString(contactDefaultKey(lookupKey, isCall), mimeType) }
+
+    private fun contactDefaultKey(lookupKey: String, isCall: Boolean) =
+        (if (isCall) "CONTACT_CALL_" else "CONTACT_CHAT_") + lookupKey
+
     var nextAlarm: Boolean
         get() = prefs.getBoolean(NEXT_ALARM, true)
         set(value) = prefs.edit { putBoolean(NEXT_ALARM, value) }

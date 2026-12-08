@@ -16,6 +16,7 @@ import java.util.Locale
 /** A device contact with at least one phone number. [starred] is the device's favorite flag. */
 data class Contact(
     val id: Long,
+    val lookupKey: String, // stays the same when the contact is re-synced, unlike [id]
     val name: String,
     val starred: Boolean,
 )
@@ -40,9 +41,13 @@ private fun formatPhoneNumber(number: String): String =
 data class ContactAppAction(
     val appLabel: String,
     val summary: String,
+    val mimeType: String,
     val isCall: Boolean,
     val intent: Intent,
-)
+) {
+    /** "WhatsApp", or "WhatsApp · Video call" when the app offers more than one of this kind. */
+    var label: String = appLabel
+}
 
 /** Reads and stars device contacts. Every call needs READ_CONTACTS; starring needs WRITE_CONTACTS. */
 object ContactsHelper {
@@ -66,6 +71,7 @@ object ContactsHelper {
                 ContactsContract.Contacts._ID,
                 ContactsContract.Contacts.DISPLAY_NAME_PRIMARY,
                 ContactsContract.Contacts.STARRED,
+                ContactsContract.Contacts.LOOKUP_KEY,
             ),
             "${ContactsContract.Contacts.HAS_PHONE_NUMBER} = 1",
             null,
@@ -74,7 +80,8 @@ object ContactsHelper {
             while (cursor.moveToNext()) {
                 val name = cursor.getString(1)?.trim().orEmpty()
                 if (name.isEmpty()) continue
-                contacts.add(Contact(cursor.getLong(0), name, cursor.getInt(2) == 1))
+                val id = cursor.getLong(0)
+                contacts.add(Contact(id, cursor.getString(3) ?: id.toString(), name, cursor.getInt(2) == 1))
             }
         }
         return contacts.sortedWith(compareByDescending<Contact> { it.starred }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
@@ -134,14 +141,23 @@ object ContactsHelper {
                     ContactAppAction(
                         appLabel = app.loadLabel(pm).toString(),
                         summary = summary,
+                        mimeType = mimeType,
                         isCall = isCallType(mimeType, summary),
                         intent = intent,
                     )
                 )
             }
         }
+        actions.forEach { action ->
+            val sameAppAndKind = actions.count { it.appLabel == action.appLabel && it.isCall == action.isCall }
+            if (sameAppAndKind > 1) action.label = "${action.appLabel} · ${withoutNumber(action.summary)}"
+        }
         return actions.sortedWith(compareBy({ it.appLabel }, { it.summary }))
     }
+
+    // "Video call +49 176 1234567" -> "Video call"; the number is already on the page
+    private fun withoutNumber(summary: String): String =
+        summary.replace(Regex("""\s*\+?\d[\d\s\-()/.]{4,}$"""), "").trim().ifEmpty { summary }
 
     private fun isCallType(mimeType: String, summary: String): Boolean {
         val type = mimeType.lowercase()
