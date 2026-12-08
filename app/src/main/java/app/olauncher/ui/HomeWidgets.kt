@@ -31,6 +31,7 @@ import app.olauncher.R
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.DialogWeatherBinding
+import app.olauncher.databinding.HomeMediaBinding
 import app.olauncher.databinding.HomeWidgetsBinding
 import app.olauncher.helper.createDialog
 import app.olauncher.helper.dpToPx
@@ -55,6 +56,7 @@ import java.util.Locale
 class HomeWidgets(
     private val fragment: Fragment,
     private val binding: HomeWidgetsBinding,
+    private val media: HomeMediaBinding, // Spotify, at the bottom of the screen
     private val prefs: Prefs,
 ) {
     private val context: Context get() = fragment.requireContext()
@@ -64,16 +66,16 @@ class HomeWidgets(
     init {
         binding.weatherLayout.setOnClickListener { showWeatherDialog() }
 
-        binding.mediaInfo.setOnClickListener { openSpotify() }
-        binding.mediaPrevious.setOnClickListener { controller?.transportControls?.skipToPrevious() }
-        binding.mediaNext.setOnClickListener { controller?.transportControls?.skipToNext() }
-        binding.mediaIdleLabel.setOnClickListener { openSpotify() }
-        binding.mediaIdlePlay.setOnClickListener { startSpotifyPlayback() }
-        binding.mediaPlayPause.setOnClickListener {
+        media.mediaInfo.setOnClickListener { openSpotify() }
+        media.mediaPrevious.setOnClickListener { controller?.transportControls?.skipToPrevious() }
+        media.mediaNext.setOnClickListener { controller?.transportControls?.skipToNext() }
+        media.mediaIdleLabel.setOnClickListener { openSpotify() }
+        media.mediaIdlePlay.setOnClickListener { startSpotifyPlayback() }
+        media.mediaPlayPause.setOnClickListener {
             val controls = controller?.transportControls ?: return@setOnClickListener
             if (isPlaying(controller?.playbackState)) controls.pause() else controls.play()
         }
-        binding.mediaLike.setOnClickListener {
+        media.mediaLike.setOnClickListener {
             val action = findLikeAction(controller?.playbackState) ?: return@setOnClickListener
             controller?.transportControls?.sendCustomAction(action, action.extras)
         }
@@ -83,6 +85,7 @@ class HomeWidgets(
         // Widgets need the vertical space they only have in portrait
         if (context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
             binding.root.isVisible = false
+            media.root.isVisible = false
             return
         }
         refreshWeather()
@@ -102,26 +105,25 @@ class HomeWidgets(
         binding.calendarLayout.gravity = gravity
         for (i in 0 until binding.calendarLayout.childCount)
             (binding.calendarLayout.getChildAt(i) as? TextView)?.gravity = gravity
-        binding.mediaLayout.gravity = gravity
-        (binding.mediaIdle.layoutParams as LinearLayout.LayoutParams).apply {
+        media.root.gravity = gravity
+        media.mediaLayout.gravity = gravity
+        (media.mediaIdle.layoutParams as LinearLayout.LayoutParams).apply {
             marginStart = if (gravity == Gravity.START) (-8).dpToPx() else 0
         }
-        binding.mediaInfo.gravity = gravity
-        binding.mediaTitle.gravity = gravity
-        binding.mediaArtist.gravity = gravity
+        media.mediaInfo.gravity = gravity
+        media.mediaTitle.gravity = gravity
+        media.mediaArtist.gravity = gravity
         // Line the control icons up with the text edge, not their touch padding
-        (binding.mediaControls.layoutParams as LinearLayout.LayoutParams).apply {
+        (media.mediaControls.layoutParams as LinearLayout.LayoutParams).apply {
             marginStart = if (gravity == Gravity.START) (-8).dpToPx() else 0
             marginEnd = if (gravity == Gravity.END) (-8).dpToPx() else 0
         }
-        binding.mediaControls.requestLayout()
+        media.mediaControls.requestLayout()
     }
 
     private fun updateRootVisibility() {
-        binding.root.isVisible = binding.weatherLayout.isVisible ||
-                binding.calendarLayout.isVisible ||
-                binding.mediaLayout.isVisible ||
-                binding.mediaIdle.isVisible
+        binding.root.isVisible = binding.weatherLayout.isVisible || binding.calendarLayout.isVisible
+        media.root.isVisible = media.mediaLayout.isVisible || media.mediaIdle.isVisible
     }
 
     // region Weather
@@ -399,8 +401,8 @@ class HomeWidgets(
 
     private fun startMedia() {
         if (!prefs.mediaWidget || !hasNotificationAccess()) {
-            binding.mediaLayout.isVisible = false
-            binding.mediaIdle.isVisible = false
+            media.mediaLayout.isVisible = false
+            media.mediaIdle.isVisible = false
             return
         }
         if (sessionManager != null) return
@@ -411,8 +413,8 @@ class HomeWidgets(
             attachSpotify(manager.getActiveSessions(listenerComponent))
         } catch (e: SecurityException) {
             // Notification access was revoked in the meantime
-            binding.mediaLayout.isVisible = false
-            binding.mediaIdle.isVisible = false
+            media.mediaLayout.isVisible = false
+            media.mediaIdle.isVisible = false
         }
     }
 
@@ -459,29 +461,29 @@ class HomeWidgets(
         val recentlyPaused = state?.state == PlaybackState.STATE_PAUSED && pausedFor in 0L until PAUSED_GRACE_MS
 
         if (title.isNullOrBlank() || !(playing || recentlyPaused)) {
-            binding.mediaLayout.isVisible = false
+            media.mediaLayout.isVisible = false
             // A quiet play button instead, so music can be started from home
-            binding.mediaIdle.isVisible = isSpotifyInstalled()
+            media.mediaIdle.isVisible = isSpotifyInstalled()
             updateRootVisibility()
             return
         }
-        binding.mediaIdle.isVisible = false
+        media.mediaIdle.isVisible = false
         if (!playing) handler.postDelayed(hideMediaRunnable, PAUSED_GRACE_MS - pausedFor + 500)
 
-        binding.mediaTitle.text = title
-        binding.mediaArtist.text = artist.orEmpty()
-        binding.mediaArtist.isVisible = !artist.isNullOrBlank()
-        binding.mediaPlayPause.setImageResource(if (playing) R.drawable.ic_media_pause else R.drawable.ic_media_play)
+        media.mediaTitle.text = title
+        media.mediaArtist.text = artist.orEmpty()
+        media.mediaArtist.isVisible = !artist.isNullOrBlank()
+        media.mediaPlayPause.setImageResource(if (playing) R.drawable.ic_media_pause else R.drawable.ic_media_play)
 
         val likeAction = findLikeAction(state)
-        binding.mediaLike.isVisible = likeAction != null
+        media.mediaLike.isVisible = likeAction != null
         if (likeAction != null) {
             val liked = isLikedState(likeAction)
-            binding.mediaLike.setImageResource(if (liked) R.drawable.ic_heart_filled else R.drawable.ic_heart)
-            binding.mediaLike.contentDescription = context.getString(if (liked) R.string.media_unlike else R.string.media_like)
+            media.mediaLike.setImageResource(if (liked) R.drawable.ic_heart_filled else R.drawable.ic_heart)
+            media.mediaLike.contentDescription = context.getString(if (liked) R.string.media_unlike else R.string.media_like)
         }
 
-        binding.mediaLayout.isVisible = true
+        media.mediaLayout.isVisible = true
         updateRootVisibility()
     }
 

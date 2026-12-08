@@ -63,7 +63,7 @@
             tools:text="Thu, 30 Dec" />
     </LinearLayout>
 
-    <!-- Weather, calendar, Spotify -->
+    <!-- Weather, calendar -->
     <include
         android:id="@+id/widgets"
         layout="@layout/home_widgets"
@@ -181,6 +181,14 @@
 
     </LinearLayout>
 
+    <!-- Spotify, at the bottom -->
+    <include
+        android:id="@+id/media"
+        layout="@layout/home_media"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="24dp"
+        android:layout_marginBottom="40dp" />
     </LinearLayout>
 
     <!-- Screen time-->

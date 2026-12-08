@@ -75,7 +75,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
         deviceManager = context?.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
 
-        widgets = HomeWidgets(this, binding.widgets, prefs)
+        widgets = HomeWidgets(this, binding.widgets, binding.media, prefs)
         initObservers()
         setHomeAlignment(prefs.homeAlignment)
         initSwipeTouchListener()
