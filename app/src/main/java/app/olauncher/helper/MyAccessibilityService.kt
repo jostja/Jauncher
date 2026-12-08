@@ -1,6 +1,7 @@
 package app.olauncher.helper
 
 import android.accessibilityservice.AccessibilityService
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.view.accessibility.AccessibilityEvent
@@ -10,7 +11,27 @@ import app.olauncher.data.Prefs
 
 class MyAccessibilityService : AccessibilityService() {
 
+    companion object {
+        private const val ACTION_RECENTS = "app.olauncher.action.RECENTS"
+
+        /**
+         * Opens the recent apps screen. The service runs in its own process, so this reaches it
+         * with an intent instead of a direct call. False if the service is not turned on.
+         */
+        fun showRecents(context: Context): Boolean {
+            if (!isAccessServiceEnabled(context)) return false
+            return try {
+                context.startService(Intent(context, MyAccessibilityService::class.java).setAction(ACTION_RECENTS))
+                true
+            } catch (e: Exception) {
+                e.printStackTrace()
+                false
+            }
+        }
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_RECENTS) performGlobalAction(GLOBAL_ACTION_RECENTS)
         return START_STICKY
     }
 

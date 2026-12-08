@@ -101,6 +101,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         populateBoldFont()
         populateAlignment()
         populateStatusBar()
+        populateNavigationBar()
         populateDateTime()
         populateSwipeApps()
         populateActionHints()
@@ -128,6 +129,10 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.dailyWallpaper -> toggleDailyWallpaperUpdate()
             R.id.alignment -> showAlignmentMenu(view)
             R.id.statusBar -> toggleStatusBar()
+            R.id.navigationBar -> {
+                prefs.showNavigationBar = !prefs.showNavigationBar
+                populateNavigationBar()
+            }
             R.id.dateTime -> showDateTimeMenu(view)
             R.id.clockSeconds -> {
                 prefs.clockSeconds = !prefs.clockSeconds
@@ -210,6 +215,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.dailyWallpaper.setOnClickListener(this)
         binding.alignment.setOnClickListener(this)
         binding.statusBar.setOnClickListener(this)
+        binding.navigationBar.setOnClickListener(this)
         binding.dateTime.setOnClickListener(this)
         binding.clockSeconds.setOnClickListener(this)
         binding.swipeLeftApp.setOnClickListener(this)
@@ -466,6 +472,11 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             requireActivity().window.hideStatusBar()
             binding.statusBar.text = getString(R.string.off)
         }
+    }
+
+    // Takes effect on the home screen only, so settings keep the buttons
+    private fun populateNavigationBar() {
+        binding.navigationBar.text = getString(if (prefs.showNavigationBar) R.string.on else R.string.off)
     }
 
     private fun toggleDateTime(selected: Int) {
@@ -791,12 +802,16 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     private fun gestureActionLabel(action: Int, appName: String): String = when (action) {
         Constants.GestureAction.APP_SEARCH -> getString(R.string.gesture_app_search)
         Constants.GestureAction.GOOGLE_SEARCH -> getString(R.string.gesture_google_search)
+        Constants.GestureAction.RECENTS -> getString(R.string.gesture_recents)
+        Constants.GestureAction.CONTACT_SEARCH -> getString(R.string.gesture_contact_search)
         else -> appName
     }
 
     private fun addSearchActions(menu: Menu) {
         menu.add(Menu.NONE, Constants.GestureAction.APP_SEARCH, 1, R.string.gesture_app_search)
         menu.add(Menu.NONE, Constants.GestureAction.GOOGLE_SEARCH, 2, R.string.gesture_google_search)
+        menu.add(Menu.NONE, Constants.GestureAction.RECENTS, 3, R.string.gesture_recents)
+        menu.add(Menu.NONE, Constants.GestureAction.CONTACT_SEARCH, 4, R.string.gesture_contact_search)
     }
 
     /** Swipe left / right: an app (picked from the app list), app search or Google search. */

@@ -24,6 +24,7 @@ class Prefs(context: Context) {
     private val HOME_BOTTOM_ALIGNMENT = "HOME_BOTTOM_ALIGNMENT"
     private val APP_LABEL_ALIGNMENT = "APP_LABEL_ALIGNMENT"
     private val STATUS_BAR = "STATUS_BAR"
+    private val NAVIGATION_BAR = "NAVIGATION_BAR"
     private val DATE_TIME_VISIBILITY = "DATE_TIME_VISIBILITY"
     private val SWIPE_LEFT_ENABLED = "SWIPE_LEFT_ENABLED"
     private val SWIPE_RIGHT_ENABLED = "SWIPE_RIGHT_ENABLED"
@@ -191,6 +192,11 @@ class Prefs(context: Context) {
     var showStatusBar: Boolean
         get() = prefs.getBoolean(STATUS_BAR, false)
         set(value) = prefs.edit { putBoolean(STATUS_BAR, value).apply() }
+
+    // Back / home / recents buttons on the home screen; off hides them until swiped in from the edge
+    var showNavigationBar: Boolean
+        get() = prefs.getBoolean(NAVIGATION_BAR, true)
+        set(value) = prefs.edit { putBoolean(NAVIGATION_BAR, value) }
 
     var weatherWidget: Boolean
         get() = prefs.getBoolean(WEATHER_WIDGET, false)

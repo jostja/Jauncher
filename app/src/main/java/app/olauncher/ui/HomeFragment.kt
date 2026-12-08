@@ -10,6 +10,7 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.AlarmClock
+import android.provider.Settings
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -23,7 +24,9 @@ import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
 import androidx.core.view.setPadding
 import androidx.lifecycle.Observer
@@ -35,6 +38,7 @@ import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.FragmentHomeBinding
+import app.olauncher.helper.MyAccessibilityService
 import app.olauncher.helper.appUsagePermissionGranted
 import app.olauncher.helper.dpToPx
 import app.olauncher.helper.expandNotificationDrawer
@@ -93,11 +97,14 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         viewModel.isOlauncherDefault()
         if (prefs.showStatusBar) showStatusBar()
         else hideStatusBar()
+        setNavigationBarHidden(!prefs.showNavigationBar)
         widgets?.onResume()
     }
 
     override fun onPause() {
         super.onPause()
+        // The bar is hidden on the home screen only: bring it back for the app list and settings
+        setNavigationBarHidden(false)
         widgets?.onPause()
     }
 
@@ -311,6 +318,12 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         when (action) {
             Constants.GestureAction.APP_SEARCH -> showAppList(Constants.FLAG_LAUNCH_APP)
             Constants.GestureAction.GOOGLE_SEARCH -> SearchHelper.openGoogleSearch(requireContext())
+            Constants.GestureAction.RECENTS -> showRecents()
+            Constants.GestureAction.CONTACT_SEARCH -> try {
+                findNavController().navigate(R.id.action_mainFragment_to_contactsFragment)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
             else -> openApp()
         }
     }
@@ -653,6 +666,34 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             } catch (e: Exception) {
                 requireContext().showToast(getString(R.string.launcher_failed_to_lock_device), Toast.LENGTH_LONG)
                 prefs.lockModeOn = false
+            }
+        }
+    }
+
+    /** Recent apps need the accessibility service; without it, explain and open its settings. */
+    private fun showRecents() {
+        if (MyAccessibilityService.showRecents(requireContext())) return
+        requireContext().showToast(getString(R.string.recents_needs_accessibility), Toast.LENGTH_LONG)
+        try {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    /**
+     * Hides the back / home / recents buttons; a swipe in from the bottom edge shows them for a
+     * moment. The insets listener then reports no bar, so the Spotify widget moves down too.
+     */
+    private fun setNavigationBarHidden(hidden: Boolean) {
+        val window = requireActivity().window
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            if (hidden) {
+                systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                hide(WindowInsetsCompat.Type.navigationBars())
+            } else {
+                systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
+                show(WindowInsetsCompat.Type.navigationBars())
             }
         }
     }

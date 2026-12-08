@@ -32,6 +32,8 @@ object Constants {
         const val APP = 0 // the app chosen for swipe left / right
         const val APP_SEARCH = 1
         const val GOOGLE_SEARCH = 2
+        const val RECENTS = 3 // recent apps, through the accessibility service
+        const val CONTACT_SEARCH = 4
     }
 
     object DateTime {

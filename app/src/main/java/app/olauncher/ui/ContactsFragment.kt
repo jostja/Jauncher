@@ -1,0 +1,362 @@
+package app.olauncher.ui
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Intent
+import android.os.Bundle
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.Menu
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.widget.SearchView
+import androidx.core.view.isInvisible
+import androidx.core.view.isVisible
+import androidx.lifecycle.lifecycleScope
+import androidx.navigation.fragment.findNavController
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import app.olauncher.R
+import app.olauncher.data.Prefs
+import app.olauncher.databinding.AdapterContactBinding
+import app.olauncher.databinding.FragmentContactsBinding
+import app.olauncher.helper.Contact
+import app.olauncher.helper.ContactAppAction
+import app.olauncher.helper.ContactsHelper
+import app.olauncher.helper.PhoneNumber
+import app.olauncher.helper.appLabelMatches
+import app.olauncher.helper.dpToPx
+import app.olauncher.helper.getColorFromAttr
+import app.olauncher.helper.hideKeyboard
+import app.olauncher.helper.showKeyboard
+import app.olauncher.helper.showPopupMenu
+import app.olauncher.helper.showToast
+import app.olauncher.listener.OnSwipeTouchListener
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Contact search like the app list: favorites on top, a short line, then everyone else; a
+ * search with one match opens that contact. The contact page shows the numbers with call and
+ * chat; a tap uses the phone and SMS apps, a long press offers the apps linked to the contact.
+ */
+class ContactsFragment : BaseFragment() {
+
+    private var _binding: FragmentContactsBinding? = null
+    private val binding get() = _binding!!
+    private lateinit var prefs: Prefs
+    private val adapter = ContactsAdapter()
+
+    private var contacts: List<Contact> = emptyList()
+    private var autoOpenedQuery: String? = null
+
+    // The contact page
+    private var contact: Contact? = null
+    private var numbers: List<PhoneNumber> = emptyList()
+    private var appActions: List<ContactAppAction> = emptyList()
+    private var selectedNumber = 0
+
+    private var onPermissionResult: (Boolean) -> Unit = {}
+    private val permissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { onPermissionResult(it) }
+
+    private val closePageOnBack = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = closeContactPage()
+    }
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        _binding = FragmentContactsBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        prefs = Prefs(requireContext())
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, closePageOnBack)
+
+        binding.recyclerView.layoutManager = LinearLayoutManager(requireContext())
+        binding.recyclerView.adapter = adapter
+        binding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                if (newState == RecyclerView.SCROLL_STATE_DRAGGING) binding.search.hideKeyboard()
+            }
+        })
+        binding.search.findViewById<TextView>(R.id.search_src_text)?.gravity = prefs.appLabelAlignment
+        initSearch()
+        initContactPage()
+
+        if (ContactsHelper.hasReadPermission(requireContext())) loadContacts()
+        else requestPermission(Manifest.permission.READ_CONTACTS) { granted ->
+            if (granted) loadContacts()
+            else {
+                requireContext().showToast(getString(R.string.contacts_permission_needed), Toast.LENGTH_LONG)
+                close()
+            }
+        }
+    }
+
+    private fun requestPermission(permission: String, onResult: (Boolean) -> Unit) {
+        onPermissionResult = onResult
+        permissionLauncher.launch(permission)
+    }
+
+    private fun loadContacts() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            contacts = withContext(Dispatchers.IO) { ContactsHelper.getContacts(requireContext()) }
+            if (_binding != null) filter(binding.search.query?.toString().orEmpty())
+        }
+    }
+
+    private fun initSearch() {
+        binding.search.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
+            override fun onQueryTextSubmit(query: String?): Boolean {
+                matching(query.orEmpty()).firstOrNull()?.let { openContactPage(it) }
+                return true
+            }
+
+            override fun onQueryTextChange(newText: String): Boolean {
+                filter(newText)
+                return true
+            }
+        })
+    }
+
+    private fun matching(query: String): List<Contact> =
+        if (query.isBlank()) contacts else contacts.filter { appLabelMatches(it.name, query) }
+
+    private fun filter(query: String) {
+        val matches = matching(query)
+        val favorites = matches.filter { it.starred }
+        val others = matches.filterNot { it.starred }
+        adapter.submit(buildList {
+            favorites.forEach { add(ContactItem.Entry(it)) }
+            if (favorites.isNotEmpty() && others.isNotEmpty()) add(ContactItem.Divider)
+            others.forEach { add(ContactItem.Entry(it)) }
+        })
+
+        // Like the app list: one match opens it, once per query; a leading space turns this off
+        if (query.isNotBlank() && !query.startsWith(" ") && matches.size == 1 && query != autoOpenedQuery) {
+            autoOpenedQuery = query
+            openContactPage(matches[0])
+        }
+    }
+
+    // ---- Contact page ----
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun initContactPage() = with(binding) {
+        contactNameRow.setOnLongClickListener {
+            toggleFavorite()
+            true
+        }
+        contactCall.setOnClickListener { callWithPhone() }
+        contactChat.setOnClickListener { chatWithSms() }
+        contactCall.setOnLongClickListener {
+            showActionMenu(it, isCall = true)
+            true
+        }
+        contactChat.setOnLongClickListener {
+            showActionMenu(it, isCall = false)
+            true
+        }
+        contactPage.setOnTouchListener(object : OnSwipeTouchListener(requireContext()) {
+            override fun onSwipeLeft() = callWithPhone()
+            override fun onSwipeRight() = chatWithSms()
+            override fun onSwipeDown() = closeContactPage()
+        })
+    }
+
+    private fun openContactPage(contact: Contact) {
+        this.contact = contact
+        selectedNumber = 0
+        binding.search.hideKeyboard()
+        binding.contactName.text = contact.name
+        binding.contactStar.isVisible = contact.starred
+        binding.contactNumbers.removeAllViews()
+        // The background is a see-through shade, so hide the search instead of covering it
+        binding.contactSearchLayout.isInvisible = true
+        binding.contactPage.isVisible = true
+        closePageOnBack.isEnabled = true
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val context = requireContext()
+            val (loadedNumbers, loadedActions) = withContext(Dispatchers.IO) {
+                ContactsHelper.getPhoneNumbers(context, contact.id) to ContactsHelper.getAppActions(context, contact.id)
+            }
+            if (_binding == null || this@ContactsFragment.contact != contact) return@launch
+            numbers = loadedNumbers
+            appActions = loadedActions
+            showNumbers()
+        }
+    }
+
+    private fun closeContactPage() {
+        contact = null
+        numbers = emptyList()
+        appActions = emptyList()
+        binding.contactPage.isVisible = false
+        binding.contactSearchLayout.isInvisible = false
+        closePageOnBack.isEnabled = false
+        binding.search.showKeyboard(prefs.autoShowKeyboard)
+    }
+
+    private fun showNumbers() {
+        val container = binding.contactNumbers
+        container.removeAllViews()
+        val several = numbers.size > 1
+        numbers.forEachIndexed { index, phone ->
+            container.addView(TextView(requireContext()).apply {
+                text = getString(R.string.contact_number_row, phone.number, phone.label)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+                setTextColor(requireContext().getColorFromAttr(R.attr.primaryColor))
+                setPadding(0, 6.dpToPx(), 0, 6.dpToPx())
+                alpha = if (!several || index == selectedNumber) 1f else 0.45f
+                if (several) setOnClickListener {
+                    selectedNumber = index
+                    showNumbers()
+                }
+            })
+        }
+    }
+
+    private fun currentNumber(): String? = numbers.getOrNull(selectedNumber)?.number
+
+    private fun toggleFavorite() {
+        val current = contact ?: return
+        if (!ContactsHelper.hasWritePermission(requireContext())) {
+            requestPermission(Manifest.permission.WRITE_CONTACTS) { granted ->
+                if (granted) toggleFavorite()
+                else requireContext().showToast(getString(R.string.contacts_write_permission_needed), Toast.LENGTH_LONG)
+            }
+            return
+        }
+        val starred = !current.starred
+        if (!ContactsHelper.setStarred(requireContext(), current.id, starred)) {
+            requireContext().showToast(getString(R.string.contact_favorite_failed))
+            return
+        }
+        val updated = current.copy(starred = starred)
+        contact = updated
+        binding.contactStar.isVisible = starred
+        requireContext().showToast(getString(if (starred) R.string.contact_favorite_added else R.string.contact_favorite_removed))
+        contacts = contacts.map { if (it.id == updated.id) updated else it }
+            .sortedWith(compareByDescending<Contact> { it.starred }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+        filter(binding.search.query?.toString().orEmpty())
+    }
+
+    private fun callWithPhone() {
+        val number = currentNumber() ?: return
+        if (ContactsHelper.hasCallPermission(requireContext())) {
+            startAction(ContactsHelper.callIntent(number, direct = true))
+            return
+        }
+        // Without the permission the dialer opens with the number filled in
+        requestPermission(Manifest.permission.CALL_PHONE) { granted ->
+            startAction(ContactsHelper.callIntent(number, direct = granted))
+        }
+    }
+
+    private fun chatWithSms() {
+        val number = currentNumber() ?: return
+        startAction(ContactsHelper.smsIntent(number))
+    }
+
+    /** Long press on call or chat: the phone or SMS app, then every linked app of that kind. */
+    private fun showActionMenu(anchor: View, isCall: Boolean) {
+        val actions = appActions.filter { it.isCall == isCall }
+        anchor.showPopupMenu(configure = { menu ->
+            if (currentNumber() != null)
+                menu.add(Menu.NONE, 0, 0, if (isCall) R.string.contact_phone_call else R.string.contact_sms)
+            actions.forEachIndexed { index, action ->
+                menu.add(Menu.NONE, index + 1, index + 1, "${action.appLabel}: ${action.summary}")
+            }
+            if (menu.size() == 0)
+                menu.add(Menu.NONE, -1, 0, R.string.contact_no_options).isEnabled = false
+        }) { item ->
+            when (item.itemId) {
+                0 -> if (isCall) callWithPhone() else chatWithSms()
+                in 1..actions.size -> startAction(actions[item.itemId - 1].intent)
+            }
+        }
+    }
+
+    private fun startAction(intent: Intent) {
+        try {
+            startActivity(intent)
+            close()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            requireContext().showToast(getString(R.string.contact_action_failed))
+        }
+    }
+
+    private fun close() {
+        findNavController().popBackStack(R.id.contactsFragment, true)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (_binding?.contactPage?.isVisible == false) binding.search.showKeyboard(prefs.autoShowKeyboard)
+    }
+
+    override fun onStop() {
+        binding.search.hideKeyboard()
+        super.onStop()
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+
+    // ---- List ----
+
+    private sealed class ContactItem {
+        data class Entry(val contact: Contact) : ContactItem()
+        object Divider : ContactItem()
+    }
+
+    private inner class ContactsAdapter : RecyclerView.Adapter<ContactsAdapter.Holder>() {
+        private var items: List<ContactItem> = emptyList()
+
+        @SuppressLint("NotifyDataSetChanged")
+        fun submit(newItems: List<ContactItem>) {
+            items = newItems
+            notifyDataSetChanged()
+        }
+
+        override fun getItemCount() = items.size
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+            Holder(AdapterContactBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+
+        override fun onBindViewHolder(holder: Holder, position: Int) = with(holder.binding) {
+            val gravity = prefs.appLabelAlignment
+            when (val item = items[position]) {
+                is ContactItem.Divider -> {
+                    contactTitle.isVisible = false
+                    contactDivider.isVisible = true
+                    (contactDivider.layoutParams as FrameLayout.LayoutParams).gravity = gravity or Gravity.CENTER_VERTICAL
+                    root.setOnClickListener(null)
+                    root.isClickable = false
+                }
+                is ContactItem.Entry -> {
+                    contactDivider.isVisible = false
+                    contactTitle.isVisible = true
+                    contactTitle.text = item.contact.name
+                    contactTitle.gravity = gravity
+                    contactTitle.setOnClickListener { openContactPage(item.contact) }
+                }
+            }
+        }
+
+        inner class Holder(val binding: AdapterContactBinding) : RecyclerView.ViewHolder(binding.root)
+    }
+}
