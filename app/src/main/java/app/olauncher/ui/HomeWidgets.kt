@@ -32,6 +32,7 @@ import androidx.lifecycle.lifecycleScope
 import app.olauncher.R
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
+import app.olauncher.databinding.DateWeatherBinding
 import app.olauncher.databinding.DialogWeatherBinding
 import app.olauncher.databinding.HomeMediaBinding
 import app.olauncher.databinding.HomeWidgetsBinding
@@ -58,6 +59,7 @@ import java.util.Locale
 class HomeWidgets(
     private val fragment: Fragment,
     private val binding: HomeWidgetsBinding,
+    private val weather: DateWeatherBinding, // at the end of the date line
     private val media: HomeMediaBinding, // Spotify, at the bottom of the screen
     private val prefs: Prefs,
 ) {
@@ -66,7 +68,7 @@ class HomeWidgets(
     private var horizontalGravity = Gravity.START
 
     init {
-        binding.weatherLayout.setOnClickListener { showWeatherDialog() }
+        weather.root.setOnClickListener { showWeatherDialog() }
         initSeeking()
 
         media.mediaInfo.setOnClickListener { openSpotify() }
@@ -85,13 +87,14 @@ class HomeWidgets(
     }
 
     fun onResume() {
-        // Widgets need the vertical space they only have in portrait
+        // The weather sits in the date line, so it has room in landscape too
+        refreshWeather()
+        // The other widgets need the vertical space they only have in portrait
         if (context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
             binding.root.isVisible = false
             media.root.isVisible = false
             return
         }
-        refreshWeather()
         refreshCalendar()
         startMedia()
         updateRootVisibility()
@@ -119,7 +122,7 @@ class HomeWidgets(
     }
 
     private fun updateRootVisibility() {
-        binding.root.isVisible = binding.weatherLayout.isVisible || binding.calendarLayout.isVisible
+        binding.root.isVisible = binding.calendarLayout.isVisible
         media.root.isVisible = media.mediaLayout.isVisible || media.mediaIdle.isVisible
     }
 
@@ -130,7 +133,7 @@ class HomeWidgets(
 
     private fun refreshWeather() {
         if (!prefs.weatherWidget || !WeatherHelper.hasLocationPermission(context)) {
-            binding.weatherLayout.isVisible = false
+            weather.root.isVisible = false
             return
         }
         renderWeather()
@@ -161,12 +164,12 @@ class HomeWidgets(
         val tooOld = System.currentTimeMillis() - prefs.weatherCacheTime > 12 * 60 * 60_000L
         val info = if (tooOld) null else WeatherInfo.fromJson(prefs.weatherCache)
         if (info == null) {
-            binding.weatherLayout.isVisible = false
+            weather.root.isVisible = false
             return
         }
-        binding.weatherLayout.isVisible = true
-        binding.weatherIcon.setImageResource(info.iconRes)
-        binding.weatherTemp.text = info.formatTemp(info.temperature)
+        weather.root.isVisible = true
+        weather.weatherIcon.setImageResource(info.iconRes)
+        weather.weatherTemp.text = info.formatTemp(info.temperature)
     }
 
     private fun showWeatherDialog() {

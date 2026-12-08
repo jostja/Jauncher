@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Weather at the end of the date line: "Mon, 8 Dec  ·  ☁ 12°". Tap opens the details. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="?android:attr/selectableItemBackground"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingEnd="3dp"
+    android:visibility="gone"
+    tools:ignore="RtlSymmetry"
+    tools:visibility="visible">
+
+    <TextView
+        style="@style/TextDefault"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="8dp"
+        android:alpha="0.6"
+        android:text="·"
+        android:textSize="@dimen/date_size"
+        tools:ignore="HardcodedText" />
+
+    <ImageView
+        android:id="@+id/weatherIcon"
+        android:layout_width="15dp"
+        android:layout_height="15dp"
+        android:importantForAccessibility="no"
+        tools:src="@drawable/ic_weather_partly_cloudy" />
+
+    <TextView
+        android:id="@+id/weatherTemp"
+        style="@style/TextDefault"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="5dp"
+        android:textSize="@dimen/date_size"
+        tools:text="12°" />
+</LinearLayout>

@@ -51,16 +51,29 @@
             android:textSize="@dimen/time_size"
             tools:text="02:34" />
 
-        <TextView
-            android:id="@+id/date"
-            style="@style/TextDefault"
+        <!-- Date, with the weather at the end of the line -->
+        <LinearLayout
+            android:id="@+id/dateRow"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:format12Hour="EEE, dd MMM"
-            android:format24Hour="EEE, dd MMM"
-            android:paddingHorizontal="3dp"
-            android:textSize="@dimen/date_size"
-            tools:text="Thu, 30 Dec" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/date"
+                style="@style/TextDefault"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:format12Hour="EEE, dd MMM"
+                android:format24Hour="EEE, dd MMM"
+                android:paddingHorizontal="3dp"
+                android:textSize="@dimen/date_size"
+                tools:text="Thu, 30 Dec" />
+
+            <include
+                android:id="@+id/dateWeather"
+                layout="@layout/date_weather" />
+        </LinearLayout>
 
         <!-- Next alarm, if one is set -->
         <TextView
