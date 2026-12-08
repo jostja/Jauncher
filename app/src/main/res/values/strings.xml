@@ -185,11 +185,6 @@
     <string name="clock_seconds">Clock seconds</string>
     <string name="widgets">Widgets</string>
     <string name="next_alarm">Next alarm</string>
-    <string name="note">Note</string>
-    <string name="note_placeholder">+ note</string>
-    <string name="note_hint">Write a note</string>
-    <string name="save">Save</string>
-    <string name="clear">Clear</string>
     <string name="weather">Weather</string>
     <string name="calendar">Calendar</string>
     <string name="spotify">Spotify</string>

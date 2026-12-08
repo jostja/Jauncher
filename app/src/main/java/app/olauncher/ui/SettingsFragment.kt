@@ -145,11 +145,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 populateWidgets()
             }
 
-            R.id.widgetNote -> {
-                prefs.noteWidget = !prefs.noteWidget
-                populateWidgets()
-            }
-
             R.id.swipeLeftApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_LEFT_APP)
             R.id.swipeRightApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_RIGHT_APP)
 
@@ -225,7 +220,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.widgetCalendar.setOnClickListener(this)
         binding.widgetSpotify.setOnClickListener(this)
         binding.widgetNextAlarm.setOnClickListener(this)
-        binding.widgetNote.setOnClickListener(this)
 
         binding.share.setOnClickListener(this)
         binding.rate.setOnClickListener(this)
@@ -384,7 +378,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.widgetCalendar.setText(onOff(prefs.calendarWidget && CalendarHelper.hasCalendarPermission(context)))
         binding.widgetSpotify.setText(onOff(prefs.mediaWidget && hasNotificationAccess()))
         binding.widgetNextAlarm.setText(onOff(prefs.nextAlarm))
-        binding.widgetNote.setText(onOff(prefs.noteWidget))
     }
 
     private fun onOff(on: Boolean) = if (on) R.string.on else R.string.off
