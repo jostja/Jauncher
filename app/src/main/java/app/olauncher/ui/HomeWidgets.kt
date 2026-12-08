@@ -533,6 +533,7 @@ class HomeWidgets(
         media.mediaArtist.text = artist.orEmpty()
         media.mediaArtist.isVisible = !artist.isNullOrBlank()
         media.mediaPlayPause.setImageResource(if (playing) R.drawable.ic_media_pause else R.drawable.ic_media_play)
+        updateProgress()
 
         val likeAction = findLikeAction(state)
         media.mediaLike.isVisible = likeAction != null
@@ -545,6 +546,26 @@ class HomeWidgets(
         media.mediaLayout.isVisible = true
         updateRootVisibility()
     }
+
+    /** Fills the hairline under the title; ticks once a second while playing. */
+    private fun updateProgress() {
+        handler.removeCallbacks(progressTicker)
+        val state = controller?.playbackState
+        val duration = controller?.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
+        if (state == null || duration <= 0L || state.position < 0L) {
+            media.mediaProgress.isVisible = false
+            return
+        }
+        // The session only reports the position at its last update, so extrapolate while playing
+        val playing = state.state == PlaybackState.STATE_PLAYING
+        val elapsed = if (playing) ((SystemClock.elapsedRealtime() - state.lastPositionUpdateTime) * state.playbackSpeed).toLong() else 0L
+        val position = (state.position + elapsed).coerceIn(0L, duration)
+        media.mediaProgressFill.scaleX = position.toFloat() / duration
+        media.mediaProgress.isVisible = true
+        if (playing) handler.postDelayed(progressTicker, 1_000)
+    }
+
+    private val progressTicker = Runnable { if (media.mediaLayout.isVisible) updateProgress() }
 
     private fun isSpotifyInstalled(): Boolean =
         context.packageManager.getLaunchIntentForPackage(Constants.SPOTIFY_PACKAGE) != null
