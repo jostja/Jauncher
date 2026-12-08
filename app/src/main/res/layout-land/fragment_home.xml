@@ -55,6 +55,24 @@
             android:paddingHorizontal="3dp"
             android:textSize="@dimen/date_size"
             tools:text="Thu, 30 Dec" />
+
+        <!-- Next alarm, if one is set -->
+        <TextView
+            android:id="@+id/nextAlarm"
+            style="@style/TextDefault"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:alpha="0.75"
+            android:drawableStart="@drawable/ic_alarm"
+            android:drawablePadding="6dp"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="3dp"
+            android:paddingVertical="2dp"
+            android:textSize="@dimen/date_size"
+            android:visibility="gone"
+            tools:text="7:00"
+            tools:visibility="visible" />
     </LinearLayout>
 
     <!-- Screen time-->

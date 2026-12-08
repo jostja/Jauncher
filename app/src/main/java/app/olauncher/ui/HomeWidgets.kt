@@ -15,7 +15,11 @@ import android.text.Spannable
 import android.text.SpannableString
 import android.text.format.DateFormat
 import android.text.style.ForegroundColorSpan
+import android.content.res.ColorStateList
+import android.text.InputType
 import android.view.Gravity
+import android.view.WindowManager
+import android.widget.EditText
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
@@ -65,6 +69,7 @@ class HomeWidgets(
 
     init {
         binding.weatherLayout.setOnClickListener { showWeatherDialog() }
+        binding.noteText.setOnClickListener { showNoteDialog() }
 
         media.mediaInfo.setOnClickListener { openSpotify() }
         media.mediaPrevious.setOnClickListener { controller?.transportControls?.skipToPrevious() }
@@ -90,6 +95,7 @@ class HomeWidgets(
         }
         refreshWeather()
         refreshCalendar()
+        renderNote()
         startMedia()
         updateRootVisibility()
     }
@@ -103,6 +109,7 @@ class HomeWidgets(
         horizontalGravity = gravity
         binding.root.gravity = gravity
         binding.calendarLayout.gravity = gravity
+        binding.noteText.gravity = gravity
         for (i in 0 until binding.calendarLayout.childCount)
             (binding.calendarLayout.getChildAt(i) as? TextView)?.gravity = gravity
         media.root.gravity = gravity
@@ -122,7 +129,8 @@ class HomeWidgets(
     }
 
     private fun updateRootVisibility() {
-        binding.root.isVisible = binding.weatherLayout.isVisible || binding.calendarLayout.isVisible
+        binding.root.isVisible = binding.weatherLayout.isVisible || binding.calendarLayout.isVisible ||
+                binding.noteText.isVisible
         media.root.isVisible = media.mediaLayout.isVisible || media.mediaIdle.isVisible
     }
 
@@ -375,6 +383,57 @@ class HomeWidgets(
             isClickable = true
             isFocusable = true
         }
+    }
+
+    // endregion
+
+    // region Note
+
+    private fun renderNote() {
+        binding.noteText.isVisible = prefs.noteWidget
+        if (!prefs.noteWidget) return
+        val note = prefs.noteText
+        binding.noteText.text = note.ifBlank { context.getString(R.string.note_placeholder) }
+        binding.noteText.alpha = if (note.isBlank()) 0.5f else 1f
+    }
+
+    private fun showNoteDialog() {
+        val context = context
+        lateinit var input: EditText
+        val dialog = context.createDialog(
+            title = R.string.note,
+            action = R.string.save,
+            neutral = if (prefs.noteText.isNotBlank()) R.string.clear else 0,
+            onNeutral = {
+                prefs.noteText = ""
+                renderNote()
+            },
+            onAction = {
+                prefs.noteText = input.text.toString().trim()
+                renderNote()
+            },
+        ) { container ->
+            input = EditText(container.context).apply {
+                setText(prefs.noteText)
+                setSelection(text.length)
+                hint = context.getString(R.string.note_hint)
+                textSize = 18f
+                maxLines = 3
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
+                        InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                setTextColor(context.getColorFromAttr(R.attr.primaryColor))
+                setHintTextColor(context.getColorFromAttr(R.attr.primaryColorTrans50))
+                backgroundTintList = ColorStateList.valueOf(context.getColorFromAttr(R.attr.primaryColorTrans50))
+            }
+            FrameLayout(container.context).apply {
+                setPadding(0, 16.dpToPx(), 8.dpToPx(), 8.dpToPx())
+                addView(input, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+            }
+        }
+        dialog.showRespectingStatusBar()
+        // Open the keyboard straight away
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+        input.requestFocus()
     }
 
     // endregion

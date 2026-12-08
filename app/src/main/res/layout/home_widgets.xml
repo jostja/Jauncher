@@ -49,4 +49,21 @@
         android:orientation="vertical"
         android:visibility="gone"
         tools:visibility="visible" />
+
+    <!-- One-line note; tap to edit -->
+    <TextView
+        android:id="@+id/noteText"
+        style="@style/TextSmall"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:background="?android:attr/selectableItemBackground"
+        android:ellipsize="end"
+        android:maxWidth="300dp"
+        android:maxLines="2"
+        android:paddingHorizontal="3dp"
+        android:paddingVertical="4dp"
+        android:visibility="gone"
+        tools:text="Call mum back"
+        tools:visibility="visible" />
 </LinearLayout>

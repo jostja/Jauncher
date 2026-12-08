@@ -49,6 +49,9 @@ class Prefs(context: Context) {
     private val CALENDAR_WIDGET = "CALENDAR_WIDGET"
     private val MEDIA_WIDGET = "MEDIA_WIDGET"
     private val CLOCK_SECONDS = "CLOCK_SECONDS"
+    private val NEXT_ALARM = "NEXT_ALARM"
+    private val NOTE_WIDGET = "NOTE_WIDGET"
+    private val NOTE_TEXT = "NOTE_TEXT"
     // Home button for recents feature disabled
     // private val HOME_BUTTON_SHOW_RECENTS = "HOME_BUTTON_SHOW_RECENTS"
 
@@ -211,6 +214,18 @@ class Prefs(context: Context) {
     var mediaWidget: Boolean
         get() = prefs.getBoolean(MEDIA_WIDGET, false)
         set(value) = prefs.edit { putBoolean(MEDIA_WIDGET, value) }
+
+    var nextAlarm: Boolean
+        get() = prefs.getBoolean(NEXT_ALARM, true)
+        set(value) = prefs.edit { putBoolean(NEXT_ALARM, value) }
+
+    var noteWidget: Boolean
+        get() = prefs.getBoolean(NOTE_WIDGET, false)
+        set(value) = prefs.edit { putBoolean(NOTE_WIDGET, value) }
+
+    var noteText: String
+        get() = prefs.getString(NOTE_TEXT, "").toString()
+        set(value) = prefs.edit { putString(NOTE_TEXT, value) }
 
     var clockSeconds: Boolean
         get() = prefs.getBoolean(CLOCK_SECONDS, false)

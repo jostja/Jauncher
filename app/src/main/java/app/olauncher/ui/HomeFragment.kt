@@ -1,5 +1,6 @@
 package app.olauncher.ui
 
+import android.app.AlarmManager
 import android.app.admin.DevicePolicyManager
 import android.content.Context
 import android.content.Intent
@@ -103,6 +104,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             // R.id.recents -> {}
             R.id.clock -> openClockApp()
             R.id.date -> openCalendarApp()
+            R.id.nextAlarm -> openClockApp()
             R.id.setDefaultLauncher -> viewModel.resetLauncherLiveData.call()
             R.id.tvScreenTime -> openScreenTimeDigitalWellbeing()
 
@@ -241,6 +243,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.date.setOnClickListener(this)
         binding.clock.setOnLongClickListener(this)
         binding.date.setOnLongClickListener(this)
+        binding.nextAlarm.setOnClickListener(this)
         binding.setDefaultLauncher.setOnClickListener(this)
         binding.setDefaultLauncher.setOnLongClickListener(this)
         binding.tvScreenTime.setOnClickListener(this)
@@ -310,6 +313,21 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 dateText = getString(R.string.day_battery, dateText, battery)
         }
         binding.date.text = dateText.replace(".,", ",")
+        populateNextAlarm()
+    }
+
+    /** Quiet line under the date with the next alarm: "7:00", or "Tue 7:00" if it is more than a day away. */
+    private fun populateNextAlarm() {
+        val alarm = if (prefs.nextAlarm && binding.date.isVisible)
+            (requireContext().getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.nextAlarmClock
+        else null
+        binding.nextAlarm.isVisible = alarm != null
+        if (alarm == null) return
+
+        val time = android.text.format.DateFormat.getTimeFormat(requireContext()).format(Date(alarm.triggerTime))
+        val withinADay = alarm.triggerTime - System.currentTimeMillis() < 24 * 60 * 60 * 1000L
+        binding.nextAlarm.text = if (withinADay) time
+        else "${SimpleDateFormat("EEE", Locale.getDefault()).format(Date(alarm.triggerTime))} $time"
     }
 
     @RequiresApi(Build.VERSION_CODES.Q)
