@@ -224,6 +224,7 @@
     <string name="media_play_pause">Play or pause</string>
     <string name="media_next">Next</string>
     <string name="media_play_spotify">Play Spotify</string>
+    <string name="media_seek">Song position</string>
     <string name="media_like">Add to Liked Songs</string>
     <string name="media_unlike">Remove from Liked Songs</string>
 </resources>

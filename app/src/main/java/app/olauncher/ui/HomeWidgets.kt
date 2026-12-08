@@ -17,7 +17,9 @@ import android.text.format.DateFormat
 import android.text.style.ForegroundColorSpan
 import android.content.res.ColorStateList
 import android.text.InputType
+import android.annotation.SuppressLint
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.WindowManager
 import android.widget.EditText
 import android.view.KeyEvent
@@ -70,6 +72,7 @@ class HomeWidgets(
     init {
         binding.weatherLayout.setOnClickListener { showWeatherDialog() }
         binding.noteText.setOnClickListener { showNoteDialog() }
+        initSeeking()
 
         media.mediaInfo.setOnClickListener { openSpotify() }
         media.mediaPrevious.setOnClickListener { controller?.transportControls?.skipToPrevious() }
@@ -547,11 +550,57 @@ class HomeWidgets(
         updateRootVisibility()
     }
 
+    private var seeking = false
+
+    private fun currentDuration(): Long = controller?.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
+
+    /** Tap or drag along the hairline to jump in the song; the line thickens while dragging. */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun initSeeking() {
+        media.mediaProgress.setOnTouchListener { view, event ->
+            val duration = currentDuration()
+            if (duration <= 0L || view.width == 0) return@setOnTouchListener false
+            val fraction = (event.x / view.width).coerceIn(0f, 1f)
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    seeking = true
+                    // Keep the home screen's swipe gestures from taking over the drag
+                    view.parent?.requestDisallowInterceptTouchEvent(true)
+                    handler.removeCallbacks(progressTicker)
+                    media.mediaProgressBar.scaleY = 2f
+                    media.mediaProgressFill.scaleX = fraction
+                }
+
+                MotionEvent.ACTION_MOVE -> media.mediaProgressFill.scaleX = fraction
+
+                MotionEvent.ACTION_UP -> {
+                    media.mediaProgressFill.scaleX = fraction
+                    controller?.transportControls?.seekTo((fraction * duration).toLong())
+                    endSeeking()
+                    // Spotify reports the new position shortly; carry on ticking from there
+                    handler.postDelayed(progressTicker, 1_000)
+                }
+
+                MotionEvent.ACTION_CANCEL -> {
+                    endSeeking()
+                    updateProgress()
+                }
+            }
+            true
+        }
+    }
+
+    private fun endSeeking() {
+        seeking = false
+        media.mediaProgressBar.scaleY = 1f
+    }
+
     /** Fills the hairline under the title; ticks once a second while playing. */
     private fun updateProgress() {
         handler.removeCallbacks(progressTicker)
+        if (seeking) return
         val state = controller?.playbackState
-        val duration = controller?.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
+        val duration = currentDuration()
         if (state == null || duration <= 0L || state.position < 0L) {
             media.mediaProgress.isVisible = false
             return
