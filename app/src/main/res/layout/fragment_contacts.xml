@@ -79,7 +79,7 @@
                 android:ellipsize="end"
                 android:fontFamily="?attr/mainFontFamily"
                 android:maxLines="2"
-                android:textSize="34sp"
+                android:textSize="44sp"
                 tools:text="Contact name" />
 
             <ImageView
@@ -99,6 +99,7 @@
             android:id="@+id/contactNumbers"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
             android:orientation="vertical" />
 
         <TextView

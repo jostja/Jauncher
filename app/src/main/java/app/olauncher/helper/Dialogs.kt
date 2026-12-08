@@ -17,15 +17,17 @@ import app.olauncher.data.Prefs
 import app.olauncher.databinding.DialogBaseBinding
 
 /**
- * Shows a popup menu hanging off the end edge of this view.
+ * Shows a popup menu hanging off the end edge of this view, or the start edge with
+ * [gravity] Gravity.START for views near the start of the screen.
  * [configure] can add or tweak items before the menu is shown.
  */
 fun View.showPopupMenu(
     @MenuRes menuRes: Int = 0,
+    gravity: Int = Gravity.END,
     configure: (Menu) -> Unit = {},
     onItemClick: (MenuItem) -> Unit,
 ): PopupMenu {
-    val popup = PopupMenu(context, this, Gravity.END)
+    val popup = PopupMenu(context, this, gravity)
     if (menuRes != 0) popup.menuInflater.inflate(menuRes, popup.menu)
     configure(popup.menu)
     popup.setOnMenuItemClickListener { item ->

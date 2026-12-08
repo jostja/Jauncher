@@ -4,6 +4,9 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
+import android.text.Spannable
+import android.text.SpannableString
+import android.text.style.ForegroundColorSpan
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -211,12 +214,17 @@ class ContactsFragment : BaseFragment() {
         val container = binding.contactNumbers
         container.removeAllViews()
         val several = numbers.size > 1
+        val labelColor = requireContext().getColorFromAttr(R.attr.primaryColorTrans50)
         numbers.forEachIndexed { index, phone ->
-            container.addView(TextView(requireContext()).apply {
-                text = getString(R.string.contact_number_row, phone.number, phone.label)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-                setTextColor(requireContext().getColorFromAttr(R.attr.primaryColor))
-                setPadding(0, 6.dpToPx(), 0, 6.dpToPx())
+            // The launcher's light font like the name; the label dimmed, as in the calendar widget
+            container.addView(TextView(requireContext(), null, 0, R.style.TextLarge).apply {
+                val row = getString(R.string.contact_number_row, phone.display, phone.label)
+                text = SpannableString(row).apply {
+                    val start = row.length - phone.label.length
+                    setSpan(ForegroundColorSpan(labelColor), start, row.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+                setPadding(0, 4.dpToPx(), 0, 4.dpToPx())
                 alpha = if (!several || index == selectedNumber) 1f else 0.45f
                 if (several) setOnClickListener {
                     selectedNumber = index
@@ -271,7 +279,7 @@ class ContactsFragment : BaseFragment() {
     /** Long press on call or chat: the phone or SMS app, then every linked app of that kind. */
     private fun showActionMenu(anchor: View, isCall: Boolean) {
         val actions = appActions.filter { it.isCall == isCall }
-        anchor.showPopupMenu(configure = { menu ->
+        anchor.showPopupMenu(gravity = Gravity.START, configure = { menu ->
             if (currentNumber() != null)
                 menu.add(Menu.NONE, 0, 0, if (isCall) R.string.contact_phone_call else R.string.contact_sms)
             actions.forEachIndexed { index, action ->

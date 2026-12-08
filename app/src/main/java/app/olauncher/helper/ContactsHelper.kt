@@ -9,7 +9,9 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.ContactsContract
 import android.provider.ContactsContract.CommonDataKinds.Phone
+import android.telephony.PhoneNumberUtils
 import androidx.core.content.ContextCompat
+import java.util.Locale
 
 /** A device contact with at least one phone number. [starred] is the device's favorite flag. */
 data class Contact(
@@ -18,11 +20,18 @@ data class Contact(
     val starred: Boolean,
 )
 
+/** [number] is dialed as stored; [display] is the same number in the local format. */
 data class PhoneNumber(
     val number: String,
     val label: String,
     val isPrimary: Boolean,
-)
+) {
+    val display: String = formatPhoneNumber(number)
+}
+
+// Contacts store numbers in mixed styles ("+4917…" next to "+49 176 …"); show them alike
+private fun formatPhoneNumber(number: String): String =
+    PhoneNumberUtils.formatNumber(number, Locale.getDefault().country) ?: number
 
 /**
  * A call or chat another app (WhatsApp, Telegram, Signal…) added to the contact. Opening
