@@ -51,7 +51,7 @@
             android:requiresFadingEdge="vertical" />
     </LinearLayout>
 
-    <!-- One contact: numbers, call and chat. Swipe left calls, swipe right chats. -->
+    <!-- One contact: numbers, call and chat. Swipe right calls, swipe left chats. -->
     <LinearLayout
         android:id="@+id/contactPage"
         android:layout_width="match_parent"

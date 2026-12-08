@@ -170,8 +170,8 @@ class ContactsFragment : BaseFragment() {
             true
         }
         contactPage.setOnTouchListener(object : OnSwipeTouchListener(requireContext()) {
-            override fun onSwipeLeft() = runDefault(isCall = true)
-            override fun onSwipeRight() = runDefault(isCall = false)
+            override fun onSwipeRight() = runDefault(isCall = true)
+            override fun onSwipeLeft() = runDefault(isCall = false)
             override fun onSwipeDown() = closeContactPage()
         })
     }
