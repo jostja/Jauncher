@@ -54,7 +54,7 @@
              The outer frame is the touch area, the inner one the visible line. -->
         <FrameLayout
             android:id="@+id/mediaProgress"
-            android:layout_width="180dp"
+            android:layout_width="match_parent"
             android:layout_height="28dp"
             android:layout_marginHorizontal="3dp"
             android:contentDescription="@string/media_seek"
@@ -87,9 +87,9 @@
 
         <LinearLayout
             android:id="@+id/mediaControls"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="-8dp"
+            android:layout_marginHorizontal="-6dp"
             android:alpha="0.8"
             android:orientation="horizontal">
 
@@ -103,16 +103,25 @@
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_media_previous" />
 
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
             <ImageButton
                 android:id="@+id/mediaPlayPause"
                 android:layout_width="34dp"
                 android:layout_height="34dp"
-                android:layout_marginHorizontal="8dp"
                 android:background="?android:attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/media_play_pause"
                 android:padding="8dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_media_pause" />
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
 
             <ImageButton
                 android:id="@+id/mediaNext"
@@ -124,11 +133,17 @@
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_media_next" />
 
+            <!-- Hidden with the heart, so "next" moves to the end -->
+            <Space
+                android:id="@+id/mediaLikeSpace"
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
             <ImageButton
                 android:id="@+id/mediaLike"
                 android:layout_width="34dp"
                 android:layout_height="34dp"
-                android:layout_marginStart="16dp"
                 android:background="?android:attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/media_like"
                 android:padding="9dp"

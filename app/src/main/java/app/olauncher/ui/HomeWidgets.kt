@@ -123,12 +123,6 @@ class HomeWidgets(
         media.mediaInfo.gravity = gravity
         media.mediaTitle.gravity = gravity
         media.mediaArtist.gravity = gravity
-        // Line the control icons up with the text edge, not their touch padding
-        (media.mediaControls.layoutParams as LinearLayout.LayoutParams).apply {
-            marginStart = if (gravity == Gravity.START) (-8).dpToPx() else 0
-            marginEnd = if (gravity == Gravity.END) (-8).dpToPx() else 0
-        }
-        media.mediaControls.requestLayout()
     }
 
     private fun updateRootVisibility() {
@@ -397,7 +391,9 @@ class HomeWidgets(
         if (!prefs.noteWidget) return
         val note = prefs.noteText
         binding.noteText.text = note.ifBlank { context.getString(R.string.note_placeholder) }
-        binding.noteText.alpha = if (note.isBlank()) 0.5f else 1f
+        // With no note yet, only a faint hint that something can be written here
+        binding.noteText.alpha = if (note.isBlank()) 0.3f else 1f
+        binding.noteText.textSize = if (note.isBlank()) 12f else 14f
     }
 
     private fun showNoteDialog() {
@@ -540,6 +536,7 @@ class HomeWidgets(
 
         val likeAction = findLikeAction(state)
         media.mediaLike.isVisible = likeAction != null
+        media.mediaLikeSpace.isVisible = likeAction != null
         if (likeAction != null) {
             val liked = isLikedState(likeAction)
             media.mediaLike.setImageResource(if (liked) R.drawable.ic_heart_filled else R.drawable.ic_heart)

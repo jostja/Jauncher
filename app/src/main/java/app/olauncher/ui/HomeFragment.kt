@@ -9,6 +9,7 @@ import android.content.res.Configuration
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
+import android.provider.AlarmClock
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -320,6 +321,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private fun populateNextAlarm() {
         val alarm = if (prefs.nextAlarm && binding.date.isVisible)
             (requireContext().getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.nextAlarmClock
+                ?.takeIf { isFromClockApp(it) }
         else null
         binding.nextAlarm.isVisible = alarm != null
         if (alarm == null) return
@@ -328,6 +330,19 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val withinADay = alarm.triggerTime - System.currentTimeMillis() < 24 * 60 * 60 * 1000L
         binding.nextAlarm.text = if (withinADay) time
         else "${SimpleDateFormat("EEE", Locale.getDefault()).format(Date(alarm.triggerTime))} $time"
+    }
+
+    /**
+     * Other apps (reminders, sleep trackers, routines) can also set "alarm clocks",
+     * so only show alarms whose tap action belongs to a clock app.
+     */
+    private fun isFromClockApp(alarm: AlarmManager.AlarmClockInfo): Boolean {
+        val creator = alarm.showIntent?.creatorPackage ?: return false
+        if (creator == prefs.clockAppPackage) return true
+        val clockApps = requireContext().packageManager
+            .queryIntentActivities(Intent(AlarmClock.ACTION_SHOW_ALARMS), 0)
+            .map { it.activityInfo.packageName }
+        return creator in clockApps
     }
 
     @RequiresApi(Build.VERSION_CODES.Q)

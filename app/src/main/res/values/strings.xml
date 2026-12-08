@@ -186,7 +186,7 @@
     <string name="widgets">Widgets</string>
     <string name="next_alarm">Next alarm</string>
     <string name="note">Note</string>
-    <string name="note_placeholder">Tap to write a note</string>
+    <string name="note_placeholder">+ note</string>
     <string name="note_hint">Write a note</string>
     <string name="save">Save</string>
     <string name="clear">Clear</string>
