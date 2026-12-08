@@ -17,7 +17,8 @@
         android:visibility="gone"
         tools:visibility="visible">
 
-        <!-- Title and artist, with the heart on the other side -->
+        <!-- Title and artist (tap: open Spotify, double tap: like / unlike),
+             with play on the other side (tap: play / pause, double: next, triple: previous) -->
         <LinearLayout
             android:id="@+id/mediaHeader"
             android:layout_width="match_parent"
@@ -25,51 +26,71 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-        <LinearLayout
-            android:id="@+id/mediaInfo"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:layout_height="wrap_content"
-            android:background="?android:attr/selectableItemBackground"
-            android:orientation="vertical"
-            android:paddingHorizontal="3dp"
-            android:paddingVertical="2dp">
-
-            <TextView
-                android:id="@+id/mediaTitle"
-                style="@style/TextSmall"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:id="@+id/mediaInfo"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:fontFamily="?attr/mainFontFamily"
-                android:textSize="16sp"
-                android:maxLines="1"
-                tools:text="Song title" />
+                android:layout_weight="1"
+                android:background="?android:attr/selectableItemBackground"
+                android:orientation="vertical"
+                android:paddingHorizontal="3dp"
+                android:paddingVertical="2dp">
 
-            <TextView
-                android:id="@+id/mediaArtist"
-                style="@style/TextSmall"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:alpha="0.75"
-                android:ellipsize="end"
-                android:maxLines="1"
-                tools:text="Artist" />
-        </LinearLayout>
+                <LinearLayout
+                    android:id="@+id/mediaTitleRow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/mediaTitle"
+                        style="@style/TextSmall"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:fontFamily="?attr/mainFontFamily"
+                        android:maxLines="1"
+                        android:textSize="16sp"
+                        tools:text="Song title" />
+
+                    <!-- Status only: shown when the song is in Liked Songs -->
+                    <ImageView
+                        android:id="@+id/mediaLiked"
+                        android:layout_width="12dp"
+                        android:layout_height="12dp"
+                        android:layout_marginStart="6dp"
+                        android:alpha="0.8"
+                        android:contentDescription="@string/media_liked"
+                        android:src="@drawable/ic_heart_filled"
+                        android:visibility="gone"
+                        tools:visibility="visible" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/mediaArtist"
+                    style="@style/TextSmall"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:alpha="0.75"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    tools:text="Artist" />
+            </LinearLayout>
 
             <ImageButton
-                android:id="@+id/mediaLike"
-                android:layout_width="34dp"
-                android:alpha="0.8"
-                android:layout_height="34dp"
+                android:id="@+id/mediaPlayPause"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:layout_marginStart="8dp"
-                android:layout_marginEnd="-6dp"
+                android:layout_marginEnd="-9dp"
+                android:alpha="0.85"
                 android:background="?android:attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/media_like"
-                android:padding="9dp"
+                android:contentDescription="@string/media_play_pause"
+                android:padding="10dp"
                 android:scaleType="fitCenter"
-                android:src="@drawable/ic_heart" />
-
+                android:src="@drawable/ic_media_pause" />
         </LinearLayout>
 
         <!-- Hairline that fills as the song plays; tap or drag to seek.
@@ -106,55 +127,6 @@
                     tools:scaleX="0.4" />
             </FrameLayout>
         </FrameLayout>
-
-        <LinearLayout
-            android:id="@+id/mediaControls"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="-6dp"
-            android:alpha="0.8"
-            android:orientation="horizontal">
-
-            <ImageButton
-                android:id="@+id/mediaPrevious"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:background="?android:attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/media_previous"
-                android:padding="9dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_media_previous" />
-
-            <Space
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
-
-            <ImageButton
-                android:id="@+id/mediaPlayPause"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:background="?android:attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/media_play_pause"
-                android:padding="8dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_media_pause" />
-
-            <Space
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
-
-            <ImageButton
-                android:id="@+id/mediaNext"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:background="?android:attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/media_next"
-                android:padding="9dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_media_next" />
-        </LinearLayout>
     </LinearLayout>
 
     <!-- Shown instead when Spotify is not playing: tap play to resume, the name to open Spotify -->

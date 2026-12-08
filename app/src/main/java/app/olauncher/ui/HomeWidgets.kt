@@ -21,6 +21,7 @@ import android.view.MotionEvent
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -71,19 +72,51 @@ class HomeWidgets(
         weather.root.setOnClickListener { showWeatherDialog() }
         initSeeking()
 
-        media.mediaInfo.setOnClickListener { openSpotify() }
-        media.mediaPrevious.setOnClickListener { controller?.transportControls?.skipToPrevious() }
-        media.mediaNext.setOnClickListener { controller?.transportControls?.skipToNext() }
         media.mediaIdleLabel.setOnClickListener { openSpotify() }
         media.mediaIdlePlay.setOnClickListener { startSpotifyPlayback() }
-        media.mediaPlayPause.setOnClickListener {
-            val controls = controller?.transportControls ?: return@setOnClickListener
-            if (isPlaying(controller?.playbackState)) controls.pause() else controls.play()
+
+        // Title: tap opens Spotify, double tap likes / unlikes
+        media.mediaInfo.onMultiTap { taps ->
+            if (taps == 1) openSpotify() else toggleLike()
         }
-        media.mediaLike.setOnClickListener {
-            val action = findLikeAction(controller?.playbackState) ?: return@setOnClickListener
-            controller?.transportControls?.sendCustomAction(action, action.extras)
+        // Play: tap plays / pauses, double tap skips, triple tap goes back
+        media.mediaPlayPause.onMultiTap { taps ->
+            val controls = controller?.transportControls ?: return@onMultiTap
+            when (taps) {
+                1 -> if (isPlaying(controller?.playbackState)) controls.pause() else controls.play()
+                2 -> controls.skipToNext()
+                else -> controls.skipToPrevious()
+            }
         }
+    }
+
+    /**
+     * Counts quick taps and reports the count once they stop. A single tap therefore
+     * waits for the double tap timeout (about 0.3 s) before it acts.
+     */
+    private fun View.onMultiTap(onTaps: (Int) -> Unit) {
+        var taps = 0
+        var lastTap = 0L
+        val fire = Runnable {
+            val count = taps
+            taps = 0
+            if (count > 0) onTaps(count)
+        }
+        setOnClickListener {
+            val now = SystemClock.uptimeMillis()
+            // A tap left over from before the home screen was paused starts a new count
+            if (now - lastTap > MULTI_TAP_TIMEOUT_MS) taps = 0
+            lastTap = now
+            taps++
+            // The widget's handler, not View.getHandler(), so onPause clears pending taps
+            this@HomeWidgets.handler.removeCallbacks(fire)
+            this@HomeWidgets.handler.postDelayed(fire, MULTI_TAP_TIMEOUT_MS)
+        }
+    }
+
+    private fun toggleLike() {
+        val action = findLikeAction(controller?.playbackState) ?: return
+        controller?.transportControls?.sendCustomAction(action, action.extras)
     }
 
     fun onResume() {
@@ -118,11 +151,12 @@ class HomeWidgets(
         }
         media.mediaInfo.gravity = gravity
         // The heart sits on the side opposite the text
-        media.mediaHeader.removeView(media.mediaLike)
-        media.mediaHeader.addView(media.mediaLike, if (gravity == Gravity.END) 0 else 1)
-        (media.mediaLike.layoutParams as LinearLayout.LayoutParams).apply {
-            marginStart = if (gravity == Gravity.END) (-6).dpToPx() else 8.dpToPx()
-            marginEnd = if (gravity == Gravity.END) 8.dpToPx() else (-6).dpToPx()
+        // Play sits on the side opposite the text
+        media.mediaHeader.removeView(media.mediaPlayPause)
+        media.mediaHeader.addView(media.mediaPlayPause, if (gravity == Gravity.END) 0 else 1)
+        (media.mediaPlayPause.layoutParams as LinearLayout.LayoutParams).apply {
+            marginStart = if (gravity == Gravity.END) (-9).dpToPx() else 8.dpToPx()
+            marginEnd = if (gravity == Gravity.END) 8.dpToPx() else (-9).dpToPx()
         }
         media.mediaTitle.gravity = gravity
         media.mediaArtist.gravity = gravity
@@ -483,13 +517,9 @@ class HomeWidgets(
         media.mediaPlayPause.setImageResource(if (playing) R.drawable.ic_media_pause else R.drawable.ic_media_play)
         updateProgress()
 
+        // Small heart after the title when the song is in Liked Songs
         val likeAction = findLikeAction(state)
-        media.mediaLike.isVisible = likeAction != null
-        if (likeAction != null) {
-            val liked = isLikedState(likeAction)
-            media.mediaLike.setImageResource(if (liked) R.drawable.ic_heart_filled else R.drawable.ic_heart)
-            media.mediaLike.contentDescription = context.getString(if (liked) R.string.media_unlike else R.string.media_like)
-        }
+        media.mediaLiked.isVisible = likeAction != null && isLikedState(likeAction)
 
         media.mediaLayout.isVisible = true
         updateRootVisibility()
@@ -635,6 +665,7 @@ class HomeWidgets(
 
     companion object {
         private const val PAUSED_GRACE_MS = 5 * 60_000L
+        private val MULTI_TAP_TIMEOUT_MS = ViewConfiguration.getDoubleTapTimeout().toLong()
         private val LIKE_KEYWORDS = listOf("like", "heart", "favorite", "favourite", "collection", "save")
         private val UNLIKE_KEYWORDS = listOf("remove", "unlike", "unheart", "unsave", "unfavorite", "unfavourite")
     }
