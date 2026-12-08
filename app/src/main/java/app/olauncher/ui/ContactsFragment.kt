@@ -91,7 +91,7 @@ class ContactsFragment : BaseFragment() {
                 if (newState == RecyclerView.SCROLL_STATE_DRAGGING) binding.search.hideKeyboard()
             }
         })
-        binding.search.findViewById<TextView>(R.id.search_src_text)?.gravity = prefs.appLabelAlignment
+        binding.search.findViewById<TextView>(R.id.search_src_text)?.gravity = alignment
         initSearch()
         initContactPage()
 
@@ -132,7 +132,7 @@ class ContactsFragment : BaseFragment() {
     }
 
     private fun matching(query: String): List<Contact> =
-        if (query.isBlank()) contacts else contacts.filter { appLabelMatches(it.name, query) }
+        if (query.isBlank()) contacts else contacts.filter { appLabelMatches(it.name, query) || it.matchesNumber(query) }
 
     private fun filter(query: String) {
         val matches = matching(query)
@@ -153,8 +153,12 @@ class ContactsFragment : BaseFragment() {
 
     // ---- Contact page ----
 
+    // Search and contact page line up like the app list
+    private val alignment get() = prefs.appLabelAlignment
+
     @SuppressLint("ClickableViewAccessibility")
     private fun initContactPage() = with(binding) {
+        contactPage.gravity = alignment
         contactNameRow.setOnLongClickListener {
             toggleFavorite()
             true
@@ -228,6 +232,7 @@ class ContactsFragment : BaseFragment() {
                 }
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
                 setPadding(0, 4.dpToPx(), 0, 4.dpToPx())
+                gravity = alignment
                 alpha = if (!several || index == selectedNumber) 1f else 0.45f
                 if (several) setOnClickListener {
                     selectedNumber = index
@@ -322,7 +327,9 @@ class ContactsFragment : BaseFragment() {
         val lookupKey = contact?.lookupKey ?: return
         val actions = actionsOfKind(isCall)
         val current = defaultAction(isCall)
-        anchor.showPopupMenu(gravity = Gravity.START, configure = { menu ->
+        // Hang the menu off the side the buttons sit on, so it opens into the screen
+        val side = if (alignment == Gravity.END) Gravity.END else Gravity.START
+        anchor.showPopupMenu(gravity = side, configure = { menu ->
             menu.add(Menu.NONE, 0, 0, if (isCall) R.string.contact_phone_call else R.string.contact_sms)
                 .isChecked = current == null
             actions.forEachIndexed { index, action ->
@@ -387,7 +394,7 @@ class ContactsFragment : BaseFragment() {
             Holder(AdapterContactBinding.inflate(LayoutInflater.from(parent.context), parent, false))
 
         override fun onBindViewHolder(holder: Holder, position: Int) = with(holder.binding) {
-            val gravity = prefs.appLabelAlignment
+            val gravity = alignment
             when (val item = items[position]) {
                 is ContactItem.Divider -> {
                     contactTitle.isVisible = false

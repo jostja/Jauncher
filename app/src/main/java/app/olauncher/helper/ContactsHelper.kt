@@ -19,7 +19,25 @@ data class Contact(
     val lookupKey: String, // stays the same when the contact is re-synced, unlike [id]
     val name: String,
     val starred: Boolean,
-)
+    val numberDigits: List<String> = emptyList(), // digits only, for searching by number
+) {
+    /**
+     * True when [query] is a number (at least 3 digits, nothing but digits, spaces, + - / ( ))
+     * found in one of the contact's numbers. A leading 0 also matches the international
+     * form, so "0176…" finds "+49 176…".
+     */
+    fun matchesNumber(query: CharSequence): Boolean {
+        if (query.any { !it.isDigit() && it !in " +-/()" }) return false
+        val digits = query.filter { it.isDigit() }.toString()
+        if (digits.length < 3) return false
+        val national = digits.trimStart('0')
+        val hasTrunkPrefix = national != digits && national.length >= 3
+        return numberDigits.any { number ->
+            // Without the 0, the rest must follow a 1–3 digit country code: 0176… -> 49 176…
+            number.contains(digits) || (hasTrunkPrefix && number.indexOf(national) in 1..3)
+        }
+    }
+}
 
 /** [number] is dialed as stored; [display] is the same number in the local format. */
 data class PhoneNumber(
@@ -64,6 +82,16 @@ object ContactsHelper {
     /** Contacts with a phone number, favorites first, then by name. */
     fun getContacts(context: Context): List<Contact> {
         if (!hasReadPermission(context)) return emptyList()
+        // All numbers in one query, so the search can match them without a query per contact
+        val numbersById = mutableMapOf<Long, MutableList<String>>()
+        context.contentResolver.query(
+            Phone.CONTENT_URI, arrayOf(Phone.CONTACT_ID, Phone.NUMBER), null, null, null,
+        )?.use { cursor ->
+            while (cursor.moveToNext()) {
+                val digits = cursor.getString(1)?.filter { it.isDigit() }.orEmpty()
+                if (digits.isNotEmpty()) numbersById.getOrPut(cursor.getLong(0)) { mutableListOf() }.add(digits)
+            }
+        }
         val contacts = mutableListOf<Contact>()
         context.contentResolver.query(
             ContactsContract.Contacts.CONTENT_URI,
@@ -81,7 +109,9 @@ object ContactsHelper {
                 val name = cursor.getString(1)?.trim().orEmpty()
                 if (name.isEmpty()) continue
                 val id = cursor.getLong(0)
-                contacts.add(Contact(id, cursor.getString(3) ?: id.toString(), name, cursor.getInt(2) == 1))
+                contacts.add(
+                    Contact(id, cursor.getString(3) ?: id.toString(), name, cursor.getInt(2) == 1, numbersById[id].orEmpty())
+                )
             }
         }
         return contacts.sortedWith(compareByDescending<Contact> { it.starred }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
