@@ -185,7 +185,6 @@ class ContactsFragment : BaseFragment() {
         selectedNumber = 0
         binding.search.hideKeyboard()
         binding.contactName.text = contact.name
-        binding.contactStar.isVisible = contact.starred
         binding.contactNumbers.removeAllViews()
         appActions = emptyList()
         showDefaults()
@@ -260,7 +259,6 @@ class ContactsFragment : BaseFragment() {
         }
         val updated = current.copy(starred = starred)
         contact = updated
-        binding.contactStar.isVisible = starred
         requireContext().showToast(getString(if (starred) R.string.contact_favorite_added else R.string.contact_favorite_removed))
         contacts = contacts.map { if (it.id == updated.id) updated else it }
             .sortedWith(compareByDescending<Contact> { it.starred }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })

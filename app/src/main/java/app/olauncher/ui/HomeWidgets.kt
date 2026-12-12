@@ -272,13 +272,16 @@ class HomeWidgets(
         LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
+            // Wrap content: a vertical LinearLayout would otherwise stretch the texts to the column's full
+            // width and draw them at its left edge, off-center from the symbol
+            val wrap = { LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT) }
             addView(TextView(context, null, 0, R.style.TextSmall).apply {
                 text = label
                 textSize = 12f
                 alpha = 0.6f
                 maxLines = 1
                 setTextColor(context.getColorFromAttr(R.attr.primaryColor))
-            })
+            }, wrap())
             addView(ImageView(context).apply {
                 setImageResource(iconRes)
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -286,7 +289,9 @@ class HomeWidgets(
             addView(TextView(context, null, 0, R.style.TextSmall).apply {
                 text = temp
                 setTextColor(context.getColorFromAttr(R.attr.primaryColor))
-            })
+                // Center the number under the symbol, not the number plus the trailing degree sign
+                if (temp.endsWith("°")) setPadding(paint.measureText("°").toInt(), 0, 0, 0)
+            }, wrap())
         }
 
     private fun createDayRow(label: String, iconRes: Int, temps: String): View =
@@ -507,9 +512,9 @@ class HomeWidgets(
         val recentlyPaused = state?.state == PlaybackState.STATE_PAUSED && pausedFor in 0L until PAUSED_GRACE_MS
 
         if (title.isNullOrBlank() || !(playing || recentlyPaused)) {
+            // Nothing while Spotify isn't playing: its session can linger long after playback stopped
             media.mediaLayout.isVisible = false
-            // A quiet play button while Spotify is open but not playing; nothing when it isn't running
-            media.mediaIdle.isVisible = controller != null && isSpotifyInstalled()
+            media.mediaIdle.isVisible = false
             updateRootVisibility()
             return
         }
